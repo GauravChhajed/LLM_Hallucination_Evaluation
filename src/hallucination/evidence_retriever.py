@@ -17,7 +17,11 @@ from src.evaluation.semantic_similarity import (
     SentenceTransformerEmbedder,
     cosine_similarity,
 )
-from src.hallucination.claim_extractor import split_sentences
+from src.hallucination.claim_extractor import (
+    build_question_conditioned_claim,
+    is_short_or_elliptical_claim,
+    split_sentences,
+)
 
 
 @dataclass(frozen=True)
@@ -90,9 +94,13 @@ class EvidenceRetriever:
         self,
         claims: Sequence[tuple[str, str]],  # (claim_id, claim_text)
         context: str,
+        question: str = "",
     ) -> List[EvidenceRetrievalResult]:
         """
         Retrieve candidate context evidence sentences for a batch of (claim_id, claim_text).
+
+        Short or elliptical claims (e.g., bare numbers like '18') are conditioned on
+        `question` for retrieval while preserving raw `claim_text` in the result.
         """
         clean_context = (context or "").strip()
         if not clean_context:
@@ -121,10 +129,16 @@ class EvidenceRetriever:
         if not claims:
             return []
 
-        claim_texts = [ctext for _, ctext in claims]
+        clean_question = (question or "").strip()
+        query_texts = [
+            build_question_conditioned_claim(clean_question, ctext)
+            if (clean_question and is_short_or_elliptical_claim(ctext))
+            else ctext
+            for _, ctext in claims
+        ]
         try:
             ctx_embs = self.embedder.encode(context_sentences)
-            claim_embs = self.embedder.encode(claim_texts)
+            claim_embs = self.embedder.encode(query_texts)
         except Exception as exc:
             return [
                 EvidenceRetrievalResult(
@@ -140,11 +154,12 @@ class EvidenceRetriever:
 
         results: List[EvidenceRetrievalResult] = []
         for idx, (cid, ctext) in enumerate(claims):
+            qtext = query_texts[idx]
             c_vec = claim_embs[idx]
             scored: List[RetrievedEvidence] = []
             for s_idx, sent in enumerate(context_sentences):
                 sim = cosine_similarity(c_vec, ctx_embs[s_idx])
-                lex = _lexical_jaccard(ctext, sent)
+                lex = _lexical_jaccard(qtext, sent)
                 scored.append(
                     RetrievedEvidence(
                         sentence=sent,
@@ -179,6 +194,6 @@ class EvidenceRetriever:
 
         return results
 
-    def retrieve(self, claim_id: str, claim_text: str, context: str) -> EvidenceRetrievalResult:
+    def retrieve(self, claim_id: str, claim_text: str, context: str, question: str = "") -> EvidenceRetrievalResult:
         """Retrieve evidence sentences for a single claim."""
-        return self.retrieve_for_claims([(claim_id, claim_text)], context)[0]
+        return self.retrieve_for_claims([(claim_id, claim_text)], context, question=question)[0]

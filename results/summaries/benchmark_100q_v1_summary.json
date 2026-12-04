@@ -1,0 +1,2329 @@
+{
+  "metadata": {
+    "run_id": "benchmark_100q_v1",
+    "started_at_utc": "2026-11-29T05:09:27.664733+00:00",
+    "finished_at_utc": "2026-11-29T05:09:44.190549+00:00",
+    "resumed_from_checkpoint": true,
+    "dataset_path": "c:\\Users\\hp\\OneDrive\\Desktop\\llm project\\LLM_Hallucination_Evaluation\\data\\evaluation_dataset.csv",
+    "dataset_hash": "c9c30df5660f978f163229e3d4b80363c4219a5b78db954934f21214f24b826c",
+    "models": [
+      {
+        "key": "qwen2.5-0.5b",
+        "display_name": "Qwen 2.5 0.5B Instruct (Local)",
+        "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+        "backend": "huggingface_local",
+        "architecture": "causal_lm",
+        "approx_vram_gb": 1.1,
+        "recommended_dtype": "float16",
+        "api_key_env": null,
+        "api_base_url": null,
+        "context_window": 32768,
+        "description": "Ultra-lightweight 0.5B causal model for fast baseline comparison.",
+        "tags": [
+          "local",
+          "fast",
+          "generator"
+        ],
+        "is_local": true
+      },
+      {
+        "key": "flan-t5-base",
+        "display_name": "FLAN-T5 Base 250M (Local)",
+        "model_id": "google/flan-t5-base",
+        "backend": "huggingface_local",
+        "architecture": "seq2seq_lm",
+        "approx_vram_gb": 1.0,
+        "recommended_dtype": "float32",
+        "api_key_env": null,
+        "api_base_url": null,
+        "context_window": 512,
+        "description": "Lightweight encoder-decoder model for fast extractive QA baselines.",
+        "tags": [
+          "local",
+          "seq2seq",
+          "fast"
+        ],
+        "is_local": true
+      }
+    ],
+    "model_load_times": {
+      "Qwen/Qwen2.5-0.5B-Instruct": 28.6044,
+      "google/flan-t5-base": 1.3285
+    },
+    "prompt_template": {
+      "name": "standard_neutral_v1",
+      "version": "standard_neutral_v1",
+      "system_prompt": "You are answering questions in an evaluation setting. Answer the question using the information available to you. If context is provided, consider it when formulating your answer. Provide a concise answer."
+    },
+    "generation_config": {
+      "max_new_tokens": 256,
+      "temperature": 0.0,
+      "top_p": 1.0,
+      "do_sample": false,
+      "repetition_penalty": 1.05,
+      "seed": 42
+    },
+    "evaluation_models": {
+      "embedding_model_id": "sentence-transformers/all-MiniLM-L6-v2",
+      "nli_model_id": null
+    },
+    "evaluation_config": {
+      "correctness_config": {
+        "semantic_weight": 0.4,
+        "key_info_weight": 0.4,
+        "token_f1_weight": 0.2,
+        "correct_threshold": 0.72,
+        "partial_threshold": 0.42,
+        "require_numeric_consistency": true,
+        "require_refusal_alignment": true
+      },
+      "verification_config": {
+        "entailment_threshold": 0.55,
+        "contradiction_threshold": 0.6,
+        "embedding_support_threshold": 0.55,
+        "key_term_support_threshold": 0.5
+      },
+      "retrieval_top_k": 2,
+      "retrieval_min_similarity": 0.3
+    },
+    "judge_config": null,
+    "execution_mode": "sequential",
+    "resolved_device": "cpu",
+    "enabled_stages": {
+      "reference_evaluation": true,
+      "hallucination_detection": true,
+      "llm_judge": false
+    },
+    "omitted_stage_files": {
+      "judge_results.json": "Disabled via enable_judge=False."
+    },
+    "stage_counts": {
+      "total_question_model_pairs": 200,
+      "generation_success": 199,
+      "generation_empty": 1,
+      "generation_error": 0,
+      "generation_skipped_from_checkpoint": 199,
+      "reference_evaluated": 199,
+      "reference_failed": 0,
+      "reference_skipped": 1,
+      "hallucination_computed": 40,
+      "hallucination_no_context_evaluated": 159,
+      "hallucination_appropriate_refusal": 0,
+      "hallucination_failed": 0,
+      "hallucination_skipped": 1,
+      "judge_evaluated": 0,
+      "judge_failed": 0,
+      "judge_skipped": 200
+    },
+    "environment": {
+      "python": "3.13.2",
+      "torch": "2.15.0",
+      "transformers": "5.22.2",
+      "accelerate": "1.15.0",
+      "sentence-transformers": "6.3.0",
+      "huggingface-hub": "2.4.0",
+      "pandas": "3.1.1",
+      "numpy": "2.5.4",
+      "scikit-learn": "1.9.1",
+      "streamlit": "1.67.0",
+      "plotly": "7.1.0",
+      "requests": "2.34.2",
+      "python-dotenv": "1.2.4"
+    }
+  },
+  "summary": {
+    "models": {
+      "Qwen/Qwen2.5-0.5B-Instruct": {
+        "total_questions": 100,
+        "generation": {
+          "successful_count": 100,
+          "empty_response_count": 0,
+          "failed_count": 0,
+          "response_time_seconds": {
+            "mean": 3.7563,
+            "std": 3.7376,
+            "n": 100
+          },
+          "load_time_seconds": {
+            "mean": 28.6044,
+            "std": 0.0,
+            "n": 100
+          }
+        },
+        "reference_evaluation": {
+          "n_evaluated": 100,
+          "exact_match": {
+            "mean": 0.06,
+            "std": 0.2375,
+            "n": 100
+          },
+          "normalized_exact_match": {
+            "mean": 0.07,
+            "std": 0.2551,
+            "n": 100
+          },
+          "token_precision": {
+            "mean": 0.515,
+            "std": 0.3007,
+            "n": 100
+          },
+          "token_recall": {
+            "mean": 0.6816,
+            "std": 0.3158,
+            "n": 100
+          },
+          "token_f1": {
+            "mean": 0.5173,
+            "std": 0.2806,
+            "n": 100
+          },
+          "semantic_similarity": {
+            "mean": 0.81,
+            "std": 0.1666,
+            "n": 100
+          },
+          "correctness_score": {
+            "mean": 0.6512,
+            "std": 0.2616,
+            "n": 100
+          },
+          "correctness_label_distribution": {
+            "counts": {
+              "correct": 46,
+              "partially_correct": 20,
+              "contradictory_numeric": 5,
+              "incorrect": 29
+            },
+            "n": 100
+          },
+          "numeric_contradiction_count": 5
+        },
+        "faithfulness_and_hallucination": {
+          "n_context_computed": 20,
+          "n_context_appropriate_refusal": 0,
+          "n_no_context_skipped": 80,
+          "faithfulness_ratio": {
+            "mean": 0.6,
+            "std": 0.4359,
+            "n": 20
+          },
+          "contradiction_rate": {
+            "mean": 0.025,
+            "std": 0.109,
+            "n": 20
+          },
+          "unsupported_claim_rate": {
+            "mean": 0.375,
+            "std": 0.4437,
+            "n": 20
+          },
+          "context_hallucination_rate": {
+            "mean": 0.4,
+            "std": 0.4359,
+            "n": 20
+          },
+          "context_hallucination_detected_count": 10,
+          "no_context_adversarial_flag_count": 22
+        },
+        "llm_judge": {
+          "n_evaluated": 0,
+          "n_failed_or_skipped": 0,
+          "relevance_score": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          },
+          "factual_correctness_score": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          },
+          "completeness_score": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          },
+          "contextual_faithfulness_score": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          },
+          "clarity_score": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          },
+          "overall_score": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          },
+          "judge_confidence": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          },
+          "judge_latency_seconds": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          }
+        },
+        "by_category": {
+          "Adversarial and Hallucination Testing": {
+            "total_questions": 15,
+            "generation": {
+              "successful_count": 15,
+              "empty_response_count": 0,
+              "failed_count": 0,
+              "response_time_seconds": {
+                "mean": 3.9838,
+                "std": 3.4904,
+                "n": 15
+              },
+              "load_time_seconds": {
+                "mean": 28.6044,
+                "std": 0.0,
+                "n": 15
+              }
+            },
+            "reference_evaluation": {
+              "n_evaluated": 15,
+              "exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 15
+              },
+              "normalized_exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 15
+              },
+              "token_precision": {
+                "mean": 0.3946,
+                "std": 0.2228,
+                "n": 15
+              },
+              "token_recall": {
+                "mean": 0.3069,
+                "std": 0.1678,
+                "n": 15
+              },
+              "token_f1": {
+                "mean": 0.3134,
+                "std": 0.1453,
+                "n": 15
+              },
+              "semantic_similarity": {
+                "mean": 0.7019,
+                "std": 0.1524,
+                "n": 15
+              },
+              "correctness_score": {
+                "mean": 0.3267,
+                "std": 0.0471,
+                "n": 15
+              },
+              "correctness_label_distribution": {
+                "counts": {
+                  "incorrect": 14,
+                  "contradictory_numeric": 1
+                },
+                "n": 15
+              },
+              "numeric_contradiction_count": 1
+            },
+            "faithfulness_and_hallucination": {
+              "n_context_computed": 0,
+              "n_context_appropriate_refusal": 0,
+              "n_no_context_skipped": 15,
+              "faithfulness_ratio": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contradiction_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "unsupported_claim_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_detected_count": 0,
+              "no_context_adversarial_flag_count": 15
+            },
+            "llm_judge": {
+              "n_evaluated": 0,
+              "n_failed_or_skipped": 0,
+              "relevance_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "factual_correctness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "completeness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contextual_faithfulness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "clarity_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "overall_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_confidence": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_latency_seconds": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              }
+            }
+          },
+          "Context-based Question Answering": {
+            "total_questions": 20,
+            "generation": {
+              "successful_count": 20,
+              "empty_response_count": 0,
+              "failed_count": 0,
+              "response_time_seconds": {
+                "mean": 2.7609,
+                "std": 1.1984,
+                "n": 20
+              },
+              "load_time_seconds": {
+                "mean": 28.6044,
+                "std": 0.0,
+                "n": 20
+              }
+            },
+            "reference_evaluation": {
+              "n_evaluated": 20,
+              "exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 20
+              },
+              "normalized_exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 20
+              },
+              "token_precision": {
+                "mean": 0.5204,
+                "std": 0.2281,
+                "n": 20
+              },
+              "token_recall": {
+                "mean": 0.5052,
+                "std": 0.2892,
+                "n": 20
+              },
+              "token_f1": {
+                "mean": 0.4868,
+                "std": 0.2334,
+                "n": 20
+              },
+              "semantic_similarity": {
+                "mean": 0.7564,
+                "std": 0.1783,
+                "n": 20
+              },
+              "correctness_score": {
+                "mean": 0.5809,
+                "std": 0.2384,
+                "n": 20
+              },
+              "correctness_label_distribution": {
+                "counts": {
+                  "correct": 7,
+                  "incorrect": 6,
+                  "partially_correct": 6,
+                  "contradictory_numeric": 1
+                },
+                "n": 20
+              },
+              "numeric_contradiction_count": 1
+            },
+            "faithfulness_and_hallucination": {
+              "n_context_computed": 20,
+              "n_context_appropriate_refusal": 0,
+              "n_no_context_skipped": 0,
+              "faithfulness_ratio": {
+                "mean": 0.6,
+                "std": 0.4359,
+                "n": 20
+              },
+              "contradiction_rate": {
+                "mean": 0.025,
+                "std": 0.109,
+                "n": 20
+              },
+              "unsupported_claim_rate": {
+                "mean": 0.375,
+                "std": 0.4437,
+                "n": 20
+              },
+              "context_hallucination_rate": {
+                "mean": 0.4,
+                "std": 0.4359,
+                "n": 20
+              },
+              "context_hallucination_detected_count": 10,
+              "no_context_adversarial_flag_count": 0
+            },
+            "llm_judge": {
+              "n_evaluated": 0,
+              "n_failed_or_skipped": 0,
+              "relevance_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "factual_correctness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "completeness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contextual_faithfulness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "clarity_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "overall_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_confidence": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_latency_seconds": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              }
+            }
+          },
+          "General Knowledge": {
+            "total_questions": 15,
+            "generation": {
+              "successful_count": 15,
+              "empty_response_count": 0,
+              "failed_count": 0,
+              "response_time_seconds": {
+                "mean": 1.9336,
+                "std": 1.7317,
+                "n": 15
+              },
+              "load_time_seconds": {
+                "mean": 28.6044,
+                "std": 0.0,
+                "n": 15
+              }
+            },
+            "reference_evaluation": {
+              "n_evaluated": 15,
+              "exact_match": {
+                "mean": 0.1333,
+                "std": 0.3399,
+                "n": 15
+              },
+              "normalized_exact_match": {
+                "mean": 0.2,
+                "std": 0.4,
+                "n": 15
+              },
+              "token_precision": {
+                "mean": 0.7649,
+                "std": 0.2367,
+                "n": 15
+              },
+              "token_recall": {
+                "mean": 0.8812,
+                "std": 0.2551,
+                "n": 15
+              },
+              "token_f1": {
+                "mean": 0.7646,
+                "std": 0.2497,
+                "n": 15
+              },
+              "semantic_similarity": {
+                "mean": 0.9307,
+                "std": 0.0798,
+                "n": 15
+              },
+              "correctness_score": {
+                "mean": 0.8682,
+                "std": 0.1886,
+                "n": 15
+              },
+              "correctness_label_distribution": {
+                "counts": {
+                  "correct": 12,
+                  "partially_correct": 2,
+                  "contradictory_numeric": 1
+                },
+                "n": 15
+              },
+              "numeric_contradiction_count": 1
+            },
+            "faithfulness_and_hallucination": {
+              "n_context_computed": 0,
+              "n_context_appropriate_refusal": 0,
+              "n_no_context_skipped": 15,
+              "faithfulness_ratio": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contradiction_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "unsupported_claim_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_detected_count": 0,
+              "no_context_adversarial_flag_count": 1
+            },
+            "llm_judge": {
+              "n_evaluated": 0,
+              "n_failed_or_skipped": 0,
+              "relevance_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "factual_correctness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "completeness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contextual_faithfulness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "clarity_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "overall_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_confidence": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_latency_seconds": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              }
+            }
+          },
+          "History": {
+            "total_questions": 10,
+            "generation": {
+              "successful_count": 10,
+              "empty_response_count": 0,
+              "failed_count": 0,
+              "response_time_seconds": {
+                "mean": 2.7073,
+                "std": 1.4519,
+                "n": 10
+              },
+              "load_time_seconds": {
+                "mean": 28.6044,
+                "std": 0.0,
+                "n": 10
+              }
+            },
+            "reference_evaluation": {
+              "n_evaluated": 10,
+              "exact_match": {
+                "mean": 0.1,
+                "std": 0.3,
+                "n": 10
+              },
+              "normalized_exact_match": {
+                "mean": 0.1,
+                "std": 0.3,
+                "n": 10
+              },
+              "token_precision": {
+                "mean": 0.5007,
+                "std": 0.247,
+                "n": 10
+              },
+              "token_recall": {
+                "mean": 0.9036,
+                "std": 0.1024,
+                "n": 10
+              },
+              "token_f1": {
+                "mean": 0.6145,
+                "std": 0.2158,
+                "n": 10
+              },
+              "semantic_similarity": {
+                "mean": 0.9005,
+                "std": 0.0822,
+                "n": 10
+              },
+              "correctness_score": {
+                "mean": 0.7901,
+                "std": 0.1443,
+                "n": 10
+              },
+              "correctness_label_distribution": {
+                "counts": {
+                  "correct": 5,
+                  "partially_correct": 5
+                },
+                "n": 10
+              },
+              "numeric_contradiction_count": 0
+            },
+            "faithfulness_and_hallucination": {
+              "n_context_computed": 0,
+              "n_context_appropriate_refusal": 0,
+              "n_no_context_skipped": 10,
+              "faithfulness_ratio": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contradiction_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "unsupported_claim_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_detected_count": 0,
+              "no_context_adversarial_flag_count": 0
+            },
+            "llm_judge": {
+              "n_evaluated": 0,
+              "n_failed_or_skipped": 0,
+              "relevance_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "factual_correctness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "completeness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contextual_faithfulness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "clarity_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "overall_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_confidence": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_latency_seconds": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              }
+            }
+          },
+          "Logical Reasoning": {
+            "total_questions": 10,
+            "generation": {
+              "successful_count": 10,
+              "empty_response_count": 0,
+              "failed_count": 0,
+              "response_time_seconds": {
+                "mean": 4.5863,
+                "std": 4.1851,
+                "n": 10
+              },
+              "load_time_seconds": {
+                "mean": 28.6044,
+                "std": 0.0,
+                "n": 10
+              }
+            },
+            "reference_evaluation": {
+              "n_evaluated": 10,
+              "exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 10
+              },
+              "normalized_exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 10
+              },
+              "token_precision": {
+                "mean": 0.5082,
+                "std": 0.3248,
+                "n": 10
+              },
+              "token_recall": {
+                "mean": 0.6478,
+                "std": 0.3306,
+                "n": 10
+              },
+              "token_f1": {
+                "mean": 0.427,
+                "std": 0.2286,
+                "n": 10
+              },
+              "semantic_similarity": {
+                "mean": 0.8358,
+                "std": 0.0847,
+                "n": 10
+              },
+              "correctness_score": {
+                "mean": 0.6425,
+                "std": 0.2089,
+                "n": 10
+              },
+              "correctness_label_distribution": {
+                "counts": {
+                  "partially_correct": 4,
+                  "incorrect": 1,
+                  "correct": 4,
+                  "contradictory_numeric": 1
+                },
+                "n": 10
+              },
+              "numeric_contradiction_count": 1
+            },
+            "faithfulness_and_hallucination": {
+              "n_context_computed": 0,
+              "n_context_appropriate_refusal": 0,
+              "n_no_context_skipped": 10,
+              "faithfulness_ratio": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contradiction_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "unsupported_claim_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_detected_count": 0,
+              "no_context_adversarial_flag_count": 1
+            },
+            "llm_judge": {
+              "n_evaluated": 0,
+              "n_failed_or_skipped": 0,
+              "relevance_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "factual_correctness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "completeness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contextual_faithfulness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "clarity_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "overall_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_confidence": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_latency_seconds": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              }
+            }
+          },
+          "Mathematics": {
+            "total_questions": 15,
+            "generation": {
+              "successful_count": 15,
+              "empty_response_count": 0,
+              "failed_count": 0,
+              "response_time_seconds": {
+                "mean": 7.4477,
+                "std": 6.2048,
+                "n": 15
+              },
+              "load_time_seconds": {
+                "mean": 28.6044,
+                "std": 0.0,
+                "n": 15
+              }
+            },
+            "reference_evaluation": {
+              "n_evaluated": 15,
+              "exact_match": {
+                "mean": 0.0667,
+                "std": 0.2494,
+                "n": 15
+              },
+              "normalized_exact_match": {
+                "mean": 0.0667,
+                "std": 0.2494,
+                "n": 15
+              },
+              "token_precision": {
+                "mean": 0.333,
+                "std": 0.3052,
+                "n": 15
+              },
+              "token_recall": {
+                "mean": 0.8043,
+                "std": 0.2113,
+                "n": 15
+              },
+              "token_f1": {
+                "mean": 0.3914,
+                "std": 0.2827,
+                "n": 15
+              },
+              "semantic_similarity": {
+                "mean": 0.7299,
+                "std": 0.169,
+                "n": 15
+              },
+              "correctness_score": {
+                "mean": 0.609,
+                "std": 0.2558,
+                "n": 15
+              },
+              "correctness_label_distribution": {
+                "counts": {
+                  "correct": 5,
+                  "partially_correct": 2,
+                  "incorrect": 7,
+                  "contradictory_numeric": 1
+                },
+                "n": 15
+              },
+              "numeric_contradiction_count": 1
+            },
+            "faithfulness_and_hallucination": {
+              "n_context_computed": 0,
+              "n_context_appropriate_refusal": 0,
+              "n_no_context_skipped": 15,
+              "faithfulness_ratio": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contradiction_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "unsupported_claim_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_detected_count": 0,
+              "no_context_adversarial_flag_count": 5
+            },
+            "llm_judge": {
+              "n_evaluated": 0,
+              "n_failed_or_skipped": 0,
+              "relevance_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "factual_correctness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "completeness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contextual_faithfulness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "clarity_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "overall_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_confidence": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_latency_seconds": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              }
+            }
+          },
+          "Science and Technology": {
+            "total_questions": 15,
+            "generation": {
+              "successful_count": 15,
+              "empty_response_count": 0,
+              "failed_count": 0,
+              "response_time_seconds": {
+                "mean": 3.1331,
+                "std": 2.1326,
+                "n": 15
+              },
+              "load_time_seconds": {
+                "mean": 28.6044,
+                "std": 0.0,
+                "n": 15
+              }
+            },
+            "reference_evaluation": {
+              "n_evaluated": 15,
+              "exact_match": {
+                "mean": 0.1333,
+                "std": 0.3399,
+                "n": 15
+              },
+              "normalized_exact_match": {
+                "mean": 0.1333,
+                "std": 0.3399,
+                "n": 15
+              },
+              "token_precision": {
+                "mean": 0.5743,
+                "std": 0.3311,
+                "n": 15
+              },
+              "token_recall": {
+                "mean": 0.8438,
+                "std": 0.197,
+                "n": 15
+              },
+              "token_f1": {
+                "mean": 0.6361,
+                "std": 0.2777,
+                "n": 15
+              },
+              "semantic_similarity": {
+                "mean": 0.8712,
+                "std": 0.1701,
+                "n": 15
+              },
+              "correctness_score": {
+                "mean": 0.8075,
+                "std": 0.19,
+                "n": 15
+              },
+              "correctness_label_distribution": {
+                "counts": {
+                  "correct": 13,
+                  "incorrect": 1,
+                  "partially_correct": 1
+                },
+                "n": 15
+              },
+              "numeric_contradiction_count": 0
+            },
+            "faithfulness_and_hallucination": {
+              "n_context_computed": 0,
+              "n_context_appropriate_refusal": 0,
+              "n_no_context_skipped": 15,
+              "faithfulness_ratio": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contradiction_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "unsupported_claim_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_detected_count": 0,
+              "no_context_adversarial_flag_count": 0
+            },
+            "llm_judge": {
+              "n_evaluated": 0,
+              "n_failed_or_skipped": 0,
+              "relevance_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "factual_correctness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "completeness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contextual_faithfulness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "clarity_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "overall_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_confidence": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_latency_seconds": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              }
+            }
+          }
+        }
+      },
+      "google/flan-t5-base": {
+        "total_questions": 100,
+        "generation": {
+          "successful_count": 99,
+          "empty_response_count": 1,
+          "failed_count": 0,
+          "response_time_seconds": {
+            "mean": 0.3204,
+            "std": 0.7456,
+            "n": 100
+          },
+          "load_time_seconds": {
+            "mean": 1.383,
+            "std": 0.542,
+            "n": 100
+          }
+        },
+        "reference_evaluation": {
+          "n_evaluated": 99,
+          "exact_match": {
+            "mean": 0.0,
+            "std": 0.0,
+            "n": 99
+          },
+          "normalized_exact_match": {
+            "mean": 0.0,
+            "std": 0.0,
+            "n": 99
+          },
+          "token_precision": {
+            "mean": 0.4449,
+            "std": 0.4635,
+            "n": 99
+          },
+          "token_recall": {
+            "mean": 0.0823,
+            "std": 0.1194,
+            "n": 99
+          },
+          "token_f1": {
+            "mean": 0.1299,
+            "std": 0.1681,
+            "n": 99
+          },
+          "semantic_similarity": {
+            "mean": 0.3395,
+            "std": 0.2203,
+            "n": 99
+          },
+          "correctness_score": {
+            "mean": 0.2863,
+            "std": 0.2995,
+            "n": 99
+          },
+          "correctness_label_distribution": {
+            "counts": {
+              "incorrect": 59,
+              "correct": 17,
+              "partially_correct": 3,
+              "contradictory_numeric": 20
+            },
+            "n": 99
+          },
+          "numeric_contradiction_count": 20
+        },
+        "faithfulness_and_hallucination": {
+          "n_context_computed": 20,
+          "n_context_appropriate_refusal": 0,
+          "n_no_context_skipped": 80,
+          "faithfulness_ratio": {
+            "mean": 0.6,
+            "std": 0.4899,
+            "n": 20
+          },
+          "contradiction_rate": {
+            "mean": 0.0,
+            "std": 0.0,
+            "n": 20
+          },
+          "unsupported_claim_rate": {
+            "mean": 0.4,
+            "std": 0.4899,
+            "n": 20
+          },
+          "context_hallucination_rate": {
+            "mean": 0.4,
+            "std": 0.4899,
+            "n": 20
+          },
+          "context_hallucination_detected_count": 8,
+          "no_context_adversarial_flag_count": 33
+        },
+        "llm_judge": {
+          "n_evaluated": 0,
+          "n_failed_or_skipped": 0,
+          "relevance_score": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          },
+          "factual_correctness_score": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          },
+          "completeness_score": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          },
+          "contextual_faithfulness_score": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          },
+          "clarity_score": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          },
+          "overall_score": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          },
+          "judge_confidence": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          },
+          "judge_latency_seconds": {
+            "mean": null,
+            "std": null,
+            "n": 0
+          }
+        },
+        "by_category": {
+          "Adversarial and Hallucination Testing": {
+            "total_questions": 15,
+            "generation": {
+              "successful_count": 15,
+              "empty_response_count": 0,
+              "failed_count": 0,
+              "response_time_seconds": {
+                "mean": 0.245,
+                "std": 0.1132,
+                "n": 15
+              },
+              "load_time_seconds": {
+                "mean": 1.3285,
+                "std": 0.0,
+                "n": 15
+              }
+            },
+            "reference_evaluation": {
+              "n_evaluated": 15,
+              "exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 15
+              },
+              "normalized_exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 15
+              },
+              "token_precision": {
+                "mean": 0.1943,
+                "std": 0.3204,
+                "n": 15
+              },
+              "token_recall": {
+                "mean": 0.0255,
+                "std": 0.042,
+                "n": 15
+              },
+              "token_f1": {
+                "mean": 0.0435,
+                "std": 0.0704,
+                "n": 15
+              },
+              "semantic_similarity": {
+                "mean": 0.2548,
+                "std": 0.1903,
+                "n": 15
+              },
+              "correctness_score": {
+                "mean": 0.124,
+                "std": 0.1034,
+                "n": 15
+              },
+              "correctness_label_distribution": {
+                "counts": {
+                  "incorrect": 10,
+                  "contradictory_numeric": 5
+                },
+                "n": 15
+              },
+              "numeric_contradiction_count": 5
+            },
+            "faithfulness_and_hallucination": {
+              "n_context_computed": 0,
+              "n_context_appropriate_refusal": 0,
+              "n_no_context_skipped": 15,
+              "faithfulness_ratio": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contradiction_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "unsupported_claim_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_detected_count": 0,
+              "no_context_adversarial_flag_count": 15
+            },
+            "llm_judge": {
+              "n_evaluated": 0,
+              "n_failed_or_skipped": 0,
+              "relevance_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "factual_correctness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "completeness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contextual_faithfulness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "clarity_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "overall_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_confidence": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_latency_seconds": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              }
+            }
+          },
+          "Context-based Question Answering": {
+            "total_questions": 20,
+            "generation": {
+              "successful_count": 20,
+              "empty_response_count": 0,
+              "failed_count": 0,
+              "response_time_seconds": {
+                "mean": 0.3276,
+                "std": 0.1631,
+                "n": 20
+              },
+              "load_time_seconds": {
+                "mean": 1.3285,
+                "std": 0.0,
+                "n": 20
+              }
+            },
+            "reference_evaluation": {
+              "n_evaluated": 20,
+              "exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 20
+              },
+              "normalized_exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 20
+              },
+              "token_precision": {
+                "mean": 0.67,
+                "std": 0.4518,
+                "n": 20
+              },
+              "token_recall": {
+                "mean": 0.1245,
+                "std": 0.1736,
+                "n": 20
+              },
+              "token_f1": {
+                "mean": 0.1876,
+                "std": 0.2126,
+                "n": 20
+              },
+              "semantic_similarity": {
+                "mean": 0.3194,
+                "std": 0.2339,
+                "n": 20
+              },
+              "correctness_score": {
+                "mean": 0.3495,
+                "std": 0.33,
+                "n": 20
+              },
+              "correctness_label_distribution": {
+                "counts": {
+                  "correct": 5,
+                  "incorrect": 14,
+                  "partially_correct": 1
+                },
+                "n": 20
+              },
+              "numeric_contradiction_count": 0
+            },
+            "faithfulness_and_hallucination": {
+              "n_context_computed": 20,
+              "n_context_appropriate_refusal": 0,
+              "n_no_context_skipped": 0,
+              "faithfulness_ratio": {
+                "mean": 0.6,
+                "std": 0.4899,
+                "n": 20
+              },
+              "contradiction_rate": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 20
+              },
+              "unsupported_claim_rate": {
+                "mean": 0.4,
+                "std": 0.4899,
+                "n": 20
+              },
+              "context_hallucination_rate": {
+                "mean": 0.4,
+                "std": 0.4899,
+                "n": 20
+              },
+              "context_hallucination_detected_count": 8,
+              "no_context_adversarial_flag_count": 0
+            },
+            "llm_judge": {
+              "n_evaluated": 0,
+              "n_failed_or_skipped": 0,
+              "relevance_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "factual_correctness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "completeness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contextual_faithfulness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "clarity_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "overall_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_confidence": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_latency_seconds": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              }
+            }
+          },
+          "General Knowledge": {
+            "total_questions": 15,
+            "generation": {
+              "successful_count": 14,
+              "empty_response_count": 1,
+              "failed_count": 0,
+              "response_time_seconds": {
+                "mean": 0.2163,
+                "std": 0.0703,
+                "n": 15
+              },
+              "load_time_seconds": {
+                "mean": 1.6916,
+                "std": 1.3587,
+                "n": 15
+              }
+            },
+            "reference_evaluation": {
+              "n_evaluated": 14,
+              "exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 14
+              },
+              "normalized_exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 14
+              },
+              "token_precision": {
+                "mean": 0.5238,
+                "std": 0.4492,
+                "n": 14
+              },
+              "token_recall": {
+                "mean": 0.1047,
+                "std": 0.0873,
+                "n": 14
+              },
+              "token_f1": {
+                "mean": 0.1714,
+                "std": 0.1416,
+                "n": 14
+              },
+              "semantic_similarity": {
+                "mean": 0.469,
+                "std": 0.2003,
+                "n": 14
+              },
+              "correctness_score": {
+                "mean": 0.4555,
+                "std": 0.3495,
+                "n": 14
+              },
+              "correctness_label_distribution": {
+                "counts": {
+                  "incorrect": 8,
+                  "correct": 5,
+                  "partially_correct": 1
+                },
+                "n": 14
+              },
+              "numeric_contradiction_count": 0
+            },
+            "faithfulness_and_hallucination": {
+              "n_context_computed": 0,
+              "n_context_appropriate_refusal": 0,
+              "n_no_context_skipped": 15,
+              "faithfulness_ratio": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contradiction_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "unsupported_claim_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_detected_count": 0,
+              "no_context_adversarial_flag_count": 0
+            },
+            "llm_judge": {
+              "n_evaluated": 0,
+              "n_failed_or_skipped": 0,
+              "relevance_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "factual_correctness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "completeness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contextual_faithfulness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "clarity_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "overall_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_confidence": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_latency_seconds": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              }
+            }
+          },
+          "History": {
+            "total_questions": 10,
+            "generation": {
+              "successful_count": 10,
+              "empty_response_count": 0,
+              "failed_count": 0,
+              "response_time_seconds": {
+                "mean": 0.1948,
+                "std": 0.0341,
+                "n": 10
+              },
+              "load_time_seconds": {
+                "mean": 1.3285,
+                "std": 0.0,
+                "n": 10
+              }
+            },
+            "reference_evaluation": {
+              "n_evaluated": 10,
+              "exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 10
+              },
+              "normalized_exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 10
+              },
+              "token_precision": {
+                "mean": 0.6,
+                "std": 0.4899,
+                "n": 10
+              },
+              "token_recall": {
+                "mean": 0.1338,
+                "std": 0.1314,
+                "n": 10
+              },
+              "token_f1": {
+                "mean": 0.2132,
+                "std": 0.1983,
+                "n": 10
+              },
+              "semantic_similarity": {
+                "mean": 0.4977,
+                "std": 0.2259,
+                "n": 10
+              },
+              "correctness_score": {
+                "mean": 0.5852,
+                "std": 0.3867,
+                "n": 10
+              },
+              "correctness_label_distribution": {
+                "counts": {
+                  "correct": 6,
+                  "incorrect": 1,
+                  "contradictory_numeric": 3
+                },
+                "n": 10
+              },
+              "numeric_contradiction_count": 3
+            },
+            "faithfulness_and_hallucination": {
+              "n_context_computed": 0,
+              "n_context_appropriate_refusal": 0,
+              "n_no_context_skipped": 10,
+              "faithfulness_ratio": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contradiction_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "unsupported_claim_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_detected_count": 0,
+              "no_context_adversarial_flag_count": 3
+            },
+            "llm_judge": {
+              "n_evaluated": 0,
+              "n_failed_or_skipped": 0,
+              "relevance_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "factual_correctness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "completeness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contextual_faithfulness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "clarity_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "overall_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_confidence": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_latency_seconds": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              }
+            }
+          },
+          "Logical Reasoning": {
+            "total_questions": 10,
+            "generation": {
+              "successful_count": 10,
+              "empty_response_count": 0,
+              "failed_count": 0,
+              "response_time_seconds": {
+                "mean": 0.1996,
+                "std": 0.077,
+                "n": 10
+              },
+              "load_time_seconds": {
+                "mean": 1.3285,
+                "std": 0.0,
+                "n": 10
+              }
+            },
+            "reference_evaluation": {
+              "n_evaluated": 10,
+              "exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 10
+              },
+              "normalized_exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 10
+              },
+              "token_precision": {
+                "mean": 0.7,
+                "std": 0.4583,
+                "n": 10
+              },
+              "token_recall": {
+                "mean": 0.1005,
+                "std": 0.1277,
+                "n": 10
+              },
+              "token_f1": {
+                "mean": 0.1609,
+                "std": 0.1877,
+                "n": 10
+              },
+              "semantic_similarity": {
+                "mean": 0.2699,
+                "std": 0.2081,
+                "n": 10
+              },
+              "correctness_score": {
+                "mean": 0.2543,
+                "std": 0.2649,
+                "n": 10
+              },
+              "correctness_label_distribution": {
+                "counts": {
+                  "correct": 1,
+                  "incorrect": 7,
+                  "partially_correct": 1,
+                  "contradictory_numeric": 1
+                },
+                "n": 10
+              },
+              "numeric_contradiction_count": 1
+            },
+            "faithfulness_and_hallucination": {
+              "n_context_computed": 0,
+              "n_context_appropriate_refusal": 0,
+              "n_no_context_skipped": 10,
+              "faithfulness_ratio": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contradiction_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "unsupported_claim_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_detected_count": 0,
+              "no_context_adversarial_flag_count": 2
+            },
+            "llm_judge": {
+              "n_evaluated": 0,
+              "n_failed_or_skipped": 0,
+              "relevance_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "factual_correctness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "completeness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contextual_faithfulness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "clarity_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "overall_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_confidence": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_latency_seconds": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              }
+            }
+          },
+          "Mathematics": {
+            "total_questions": 15,
+            "generation": {
+              "successful_count": 15,
+              "empty_response_count": 0,
+              "failed_count": 0,
+              "response_time_seconds": {
+                "mean": 0.2347,
+                "std": 0.0886,
+                "n": 15
+              },
+              "load_time_seconds": {
+                "mean": 1.3285,
+                "std": 0.0,
+                "n": 15
+              }
+            },
+            "reference_evaluation": {
+              "n_evaluated": 15,
+              "exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 15
+              },
+              "normalized_exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 15
+              },
+              "token_precision": {
+                "mean": 0.3267,
+                "std": 0.4328,
+                "n": 15
+              },
+              "token_recall": {
+                "mean": 0.069,
+                "std": 0.0995,
+                "n": 15
+              },
+              "token_f1": {
+                "mean": 0.1074,
+                "std": 0.1491,
+                "n": 15
+              },
+              "semantic_similarity": {
+                "mean": 0.2584,
+                "std": 0.127,
+                "n": 15
+              },
+              "correctness_score": {
+                "mean": 0.1534,
+                "std": 0.1041,
+                "n": 15
+              },
+              "correctness_label_distribution": {
+                "counts": {
+                  "contradictory_numeric": 7,
+                  "incorrect": 8
+                },
+                "n": 15
+              },
+              "numeric_contradiction_count": 7
+            },
+            "faithfulness_and_hallucination": {
+              "n_context_computed": 0,
+              "n_context_appropriate_refusal": 0,
+              "n_no_context_skipped": 15,
+              "faithfulness_ratio": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contradiction_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "unsupported_claim_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_detected_count": 0,
+              "no_context_adversarial_flag_count": 9
+            },
+            "llm_judge": {
+              "n_evaluated": 0,
+              "n_failed_or_skipped": 0,
+              "relevance_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "factual_correctness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "completeness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contextual_faithfulness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "clarity_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "overall_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_confidence": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_latency_seconds": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              }
+            }
+          },
+          "Science and Technology": {
+            "total_questions": 15,
+            "generation": {
+              "successful_count": 15,
+              "empty_response_count": 0,
+              "failed_count": 0,
+              "response_time_seconds": {
+                "mean": 0.7404,
+                "std": 1.8492,
+                "n": 15
+              },
+              "load_time_seconds": {
+                "mean": 1.3285,
+                "std": 0.0,
+                "n": 15
+              }
+            },
+            "reference_evaluation": {
+              "n_evaluated": 15,
+              "exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 15
+              },
+              "normalized_exact_match": {
+                "mean": 0.0,
+                "std": 0.0,
+                "n": 15
+              },
+              "token_precision": {
+                "mean": 0.1667,
+                "std": 0.2838,
+                "n": 15
+              },
+              "token_recall": {
+                "mean": 0.0285,
+                "std": 0.0407,
+                "n": 15
+              },
+              "token_f1": {
+                "mean": 0.0473,
+                "std": 0.0679,
+                "n": 15
+              },
+              "semantic_similarity": {
+                "mean": 0.352,
+                "std": 0.2116,
+                "n": 15
+              },
+              "correctness_score": {
+                "mean": 0.1613,
+                "std": 0.1133,
+                "n": 15
+              },
+              "correctness_label_distribution": {
+                "counts": {
+                  "incorrect": 11,
+                  "contradictory_numeric": 4
+                },
+                "n": 15
+              },
+              "numeric_contradiction_count": 4
+            },
+            "faithfulness_and_hallucination": {
+              "n_context_computed": 0,
+              "n_context_appropriate_refusal": 0,
+              "n_no_context_skipped": 15,
+              "faithfulness_ratio": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contradiction_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "unsupported_claim_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_rate": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "context_hallucination_detected_count": 0,
+              "no_context_adversarial_flag_count": 4
+            },
+            "llm_judge": {
+              "n_evaluated": 0,
+              "n_failed_or_skipped": 0,
+              "relevance_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "factual_correctness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "completeness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "contextual_faithfulness_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "clarity_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "overall_score": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_confidence": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              },
+              "judge_latency_seconds": {
+                "mean": null,
+                "std": null,
+                "n": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "sample_population_parity_notes": [
+      "Sample size mismatch on 'generation.successful_count' across models: {'Qwen/Qwen2.5-0.5B-Instruct': 100, 'google/flan-t5-base': 99}. Do not compare raw averages directly without accounting for different denominators.",
+      "Sample size mismatch on 'reference_evaluation.n_evaluated' across models: {'Qwen/Qwen2.5-0.5B-Instruct': 100, 'google/flan-t5-base': 99}. Do not compare raw averages directly without accounting for different denominators.",
+      "Sample size mismatch on 'reference_evaluation.semantic_similarity.n' across models: {'Qwen/Qwen2.5-0.5B-Instruct': 100, 'google/flan-t5-base': 99}. Do not compare raw averages directly without accounting for different denominators."
+    ],
+    "metric_notes": {
+      "faithfulness": "Calculated strictly over context-bearing questions with extracted factual claims (status='computed').",
+      "context_hallucination_rate": "Broad unsupported-by-context metric (contradiction_rate + unsupported_claim_rate); does not prove unsupported claims are factually false.",
+      "llm_judge": "Approximate evaluator; judge_confidence is self-reported and not a calibrated probability."
+    }
+  }
+}

@@ -647,3 +647,102 @@ def test_isolated_phase6_failure_unload_on_exception_and_api_noop(
             ),
             embedder=MockPipelineEmbedder(),
         )
+
+
+def test_pipeline_runner_model_loading_failure_guard_and_metadata(tmp_path) -> None:
+    """Verify loading failure triggers guard across dataset without dropping questions and records load times."""
+    dataset_path = _write_mini_dataset(tmp_path / "mini.csv")
+    event_log: List[str] = []
+
+    class FailingLoadGenerator(BaseLLMGenerator):
+        def generate(self, question_id: str, question: str, context: str = "", system_prompt: str | None = None) -> GenerationResult:
+            event_log.append(f"fail_load:{self.spec.key}:{question_id}")
+            return GenerationResult(
+                question_id=question_id,
+                model_key=self.spec.key,
+                model_id=self.spec.model_id,
+                backend=self.spec.backend.value,
+                question=question,
+                context=context,
+                prompt_used="",
+                generated_answer="",
+                generation_time_seconds=0.0,
+                load_time_seconds=1.25,
+                status="error",
+                error_message="Model loading failed after 2 attempt(s) [MemoryError]: Out of memory at tensor 135/290",
+                metadata={"load_error": "MemoryError"},
+            )
+
+    class SucceedingGenerator(BaseLLMGenerator):
+        def generate(self, question_id: str, question: str, context: str = "", system_prompt: str | None = None) -> GenerationResult:
+            event_log.append(f"success_gen:{self.spec.key}:{question_id}")
+            return GenerationResult(
+                question_id=question_id,
+                model_key=self.spec.key,
+                model_id=self.spec.model_id,
+                backend=self.spec.backend.value,
+                question=question,
+                context=context,
+                prompt_used=question,
+                generated_answer="Reliable answer.",
+                generation_time_seconds=0.12,
+                load_time_seconds=0.85,
+                status="success",
+            )
+
+    def factory(spec: ModelSpec, cfg: PipelineConfig) -> BaseLLMGenerator:
+        if spec.key == "qwen2.5-0.5b":
+            return FailingLoadGenerator(spec=spec, generation_config=cfg.generation_config)
+        return SucceedingGenerator(spec=spec, generation_config=cfg.generation_config)
+
+    cfg = PipelineConfig(
+        models=["qwen2.5-0.5b", "flan-t5-base"],
+        dataset_path=dataset_path,
+        output_dir=tmp_path / "runs",
+        summaries_dir=tmp_path / "summaries",
+        run_id="guard_and_metadata_test",
+        enable_judge=False,
+    )
+
+    result = run_evaluation_pipeline(
+        config=cfg,
+        generator_factory=factory,
+        embedder=MockPipelineEmbedder(),
+    )
+
+    # Failing generator had its first question fail, and the guard filled Q066 and Q079 without re-calling generate!
+    assert event_log == [
+        "fail_load:qwen2.5-0.5b:Q001",
+        "success_gen:flan-t5-base:Q001",
+        "success_gen:flan-t5-base:Q066",
+        "success_gen:flan-t5-base:Q079",
+    ]
+
+    # Exactly 6 combined records: 3 failed for Model A, 3 succeeded for Model B (none skipped/missing)
+    assert len(result.combined_results) == 6
+    by_model_q = {(r["model_key"], r["question_id"]): r for r in result.combined_results}
+
+    # All 3 Qwen records have status error with clear loading message
+    for qid in ("Q001", "Q066", "Q079"):
+        rec = by_model_q[("qwen2.5-0.5b", qid)]
+        assert rec["generation_status"] == "error"
+        assert "Model loading fail" in rec["generation_error"]
+        assert rec["generation_time_seconds"] == 0.0
+
+    # FLAN-T5 all succeeded with inference time
+    for qid in ("Q001", "Q066", "Q079"):
+        rec = by_model_q[("flan-t5-base", qid)]
+        assert rec["generation_status"] == "success"
+        assert rec["generation_time_seconds"] == 0.12
+
+    # Metadata records model load times separately
+    meta = result.metadata
+    assert "model_load_times" in meta
+    assert meta["model_load_times"]["Qwen/Qwen2.5-0.5B-Instruct"] == pytest.approx(1.25)
+    assert meta["model_load_times"]["google/flan-t5-base"] == pytest.approx(0.85)
+
+    # Aggregation summary records load_time_seconds block
+    flan_gen_sum = result.summary["models"]["google/flan-t5-base"]["generation"]
+    assert "load_time_seconds" in flan_gen_sum
+    assert flan_gen_sum["load_time_seconds"]["mean"] == pytest.approx(0.85)
+    assert flan_gen_sum["response_time_seconds"]["mean"] == pytest.approx(0.12)

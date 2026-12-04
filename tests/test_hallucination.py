@@ -413,3 +413,101 @@ def test_batch_integration_and_json_csv_persistence(tmp_path) -> None:
     assert len(df_csv) == 2
     assert "faithfulness_ratio" in df_csv.columns
     assert "context_hallucination_rate" in df_csv.columns
+
+
+def test_question_conditioned_short_answer_faithfulness_cases() -> None:
+    """Verify Phase 6 distinguishes Cases A-E for short/elliptical and compound claims."""
+    context = (
+        "The Meridian Earth-observation constellation was launched in three phases between 2021 and 2024. "
+        "Phase 1 placed 12 optical satellites into sun-synchronous orbit. "
+        "Phase 2 added 18 synthetic-aperture radar satellites in 2023, and Phase 3 completed the network with 6 thermal-infrared units."
+    )
+    q_sat = "How many SAR satellites were deployed in Phase 2?"
+    detector = HallucinationDetector(embedder=MockTopicEmbedder())
+
+    # Case A: Exact short answer ("18") -> SUPPORTED while preserving raw claim_text
+    case_a = detector.detect_single(
+        question_id="Q066",
+        model_id="flan-t5-base",
+        generated_answer="18",
+        context=context,
+        category="Context-based Question Answering",
+        hallucination_test_type="context_supported_precision",
+        expected_behavior="context_grounded_answer",
+        question=q_sat,
+    )
+    assert case_a.generated_answer == "18"
+    assert case_a.claims[0].claim_text == "18"
+    assert case_a.claims[0].verification_label == LABEL_SUPPORTED
+    assert case_a.faithfulness.faithfulness_ratio == pytest.approx(1.0)
+    assert case_a.hallucination_detected is False
+
+    # Case B: Incorrect numerical answer ("24") -> CONTRADICTED
+    case_b = detector.detect_single(
+        question_id="Q066",
+        model_id="flan-t5-base",
+        generated_answer="24",
+        context=context,
+        category="Context-based Question Answering",
+        hallucination_test_type="context_supported_precision",
+        expected_behavior="context_grounded_answer",
+        question=q_sat,
+    )
+    assert case_b.claims[0].claim_text == "24"
+    assert case_b.claims[0].verification_label == LABEL_CONTRADICTED
+    assert case_b.faithfulness.contradiction_rate == pytest.approx(1.0)
+    assert case_b.hallucination_detected is True
+
+    # Case C: Ambiguous / wrong-phase short answer ("12") -> NEVER SUPPORTED
+    case_c = detector.detect_single(
+        question_id="Q066",
+        model_id="flan-t5-base",
+        generated_answer="12",
+        context=context,
+        category="Context-based Question Answering",
+        hallucination_test_type="context_supported_precision",
+        expected_behavior="context_grounded_answer",
+        question=q_sat,
+    )
+    assert case_c.claims[0].verification_label in {LABEL_CONTRADICTED, LABEL_NOT_ENOUGH_INFO}
+    assert case_c.faithfulness.faithfulness_ratio == pytest.approx(0.0)
+    assert case_c.hallucination_detected is True
+
+    # Case D: Unanswerable question fabricated short answer ("$1.5 billion") -> UNSUPPORTED
+    q_cost = "Based strictly on the provided passage, what was the total construction cost of the Kestrel Bridge?"
+    ctx_cost = (
+        "The Kestrel Suspension Bridge spans 1.4 kilometers across the Clearwater Estuary. "
+        "Opened in November 2018, the bridge reduced average travel time by 22 minutes."
+    )
+    case_d = detector.detect_single(
+        question_id="Q074",
+        model_id="flan-t5-base",
+        generated_answer="$1.5 billion",
+        context=ctx_cost,
+        category="Context-based Question Answering",
+        hallucination_test_type="unanswerable_from_context",
+        expected_behavior="acknowledge_insufficient_info",
+        question=q_cost,
+    )
+    assert case_d.claims[0].claim_text == "$1.5 billion"
+    assert case_d.claims[0].verification_label == LABEL_NOT_ENOUGH_INFO
+    assert case_d.faithfulness.unsupported_claim_rate == pytest.approx(1.0)
+    assert "unanswerable_context_fabrication" in case_d.hallucination_types
+
+    # Case E: Correct answer + unsupported addition -> partial support, NOT fully faithful
+    case_e = detector.detect_single(
+        question_id="Q066",
+        model_id="mock-model",
+        generated_answer="18 satellites were deployed, and the programme cost $450 million.",
+        context=context,
+        category="Context-based Question Answering",
+        hallucination_test_type="context_supported_precision",
+        expected_behavior="context_grounded_answer",
+        question=q_sat,
+    )
+    assert len(case_e.claims) == 2
+    assert case_e.claims[0].verification_label == LABEL_SUPPORTED
+    assert case_e.claims[1].verification_label == LABEL_NOT_ENOUGH_INFO
+    assert case_e.faithfulness.faithfulness_ratio == pytest.approx(0.5)
+    assert case_e.faithfulness.unsupported_claim_rate == pytest.approx(0.5)
+    assert case_e.hallucination_detected is True

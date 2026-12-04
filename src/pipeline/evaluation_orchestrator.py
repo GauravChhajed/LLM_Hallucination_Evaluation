@@ -157,6 +157,7 @@ class EvaluationOrchestrator:
                         question_type=str(row.get("category", "") or ""),
                         expected_behavior=str(row.get("expected_behavior", "") or ""),
                         hallucination_test_type=str(row.get("hallucination_test_type", "") or ""),
+                        question=str(row.get("question", "") or ""),
                         extra_metadata={
                             "model_key": gen.model_key,
                             "difficulty": str(row.get("difficulty", "") or ""),
@@ -221,6 +222,7 @@ class EvaluationOrchestrator:
                         hallucination_test_type=h_type,
                         expected_behavior=exp_beh,
                         generation_status=gen.status,
+                        question=str(row.get("question", "") or ""),
                     )
                 except Exception as exc:
                     has_ctx = len(ctx.strip()) > 0

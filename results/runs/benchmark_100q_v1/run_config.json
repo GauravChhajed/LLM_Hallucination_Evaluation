@@ -1,0 +1,88 @@
+{
+  "config": {
+    "models": [
+      "qwen2.5-0.5b",
+      "flan-t5-base"
+    ],
+    "dataset_path": "c:\\Users\\hp\\OneDrive\\Desktop\\llm project\\LLM_Hallucination_Evaluation\\data\\evaluation_dataset.csv",
+    "output_dir": "c:\\Users\\hp\\OneDrive\\Desktop\\llm project\\LLM_Hallucination_Evaluation\\results\\runs",
+    "summaries_dir": "c:\\Users\\hp\\OneDrive\\Desktop\\llm project\\LLM_Hallucination_Evaluation\\results\\summaries",
+    "run_id": "benchmark_100q_v1",
+    "max_questions": null,
+    "question_ids": null,
+    "generation_config": {
+      "max_new_tokens": 256,
+      "temperature": 0.0,
+      "top_p": 1.0,
+      "do_sample": false,
+      "repetition_penalty": 1.05,
+      "seed": 42
+    },
+    "prompt_template_name": "standard_neutral_v1",
+    "system_prompt": "You are answering questions in an evaluation setting. Answer the question using the information available to you. If context is provided, consider it when formulating your answer. Provide a concise answer.",
+    "preferred_device": "cpu",
+    "sequential_model_execution": true,
+    "unload_models_after_generation": true,
+    "enable_reference_evaluation": true,
+    "enable_hallucination_detection": true,
+    "enable_judge": false,
+    "judge_config": null,
+    "correctness_config": {
+      "semantic_weight": 0.4,
+      "key_info_weight": 0.4,
+      "token_f1_weight": 0.2,
+      "correct_threshold": 0.72,
+      "partial_threshold": 0.42,
+      "require_numeric_consistency": true,
+      "require_refusal_alignment": true
+    },
+    "verification_config": {
+      "entailment_threshold": 0.55,
+      "contradiction_threshold": 0.6,
+      "embedding_support_threshold": 0.55,
+      "key_term_support_threshold": 0.5
+    },
+    "embedding_model_id": "sentence-transformers/all-MiniLM-L6-v2",
+    "nli_model_id": null,
+    "retrieval_top_k": 2,
+    "retrieval_min_similarity": 0.3,
+    "resume": true,
+    "retry_failed": true,
+    "save_incremental": true,
+    "local_files_only": true
+  },
+  "fingerprint": {
+    "dataset_hash": "c9c30df5660f978f163229e3d4b80363c4219a5b78db954934f21214f24b826c",
+    "max_questions": null,
+    "question_ids": null,
+    "models": [
+      {
+        "key": "qwen2.5-0.5b",
+        "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+        "backend": "huggingface_local"
+      },
+      {
+        "key": "flan-t5-base",
+        "model_id": "google/flan-t5-base",
+        "backend": "huggingface_local"
+      }
+    ],
+    "prompt_template_name": "standard_neutral_v1",
+    "system_prompt": "You are answering questions in an evaluation setting. Answer the question using the information available to you. If context is provided, consider it when formulating your answer. Provide a concise answer.",
+    "generation_config": {
+      "max_new_tokens": 256,
+      "temperature": 0.0,
+      "top_p": 1.0,
+      "do_sample": false,
+      "repetition_penalty": 1.05,
+      "seed": 42
+    },
+    "enable_reference_evaluation": true,
+    "enable_hallucination_detection": true,
+    "enable_judge": false,
+    "judge_model": null,
+    "judge_prompt_version": null,
+    "embedding_model_id": "sentence-transformers/all-MiniLM-L6-v2",
+    "nli_model_id": null
+  }
+}

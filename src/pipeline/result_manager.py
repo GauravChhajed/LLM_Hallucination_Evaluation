@@ -71,6 +71,7 @@ def build_combined_results(
                 "generated_answer": gen.generated_answer if gen else "",
                 "generation_status": gen.status if gen else "missing",
                 "generation_time_seconds": gen.generation_time_seconds if gen else None,
+                "load_time_seconds": getattr(gen, "load_time_seconds", None) if gen else None,
                 "generation_error": gen.error_message if gen else "Missing generation record.",
                 # Phase 5 Reference-based Evaluation
                 "exact_match": p5.exact_match if p5 else None,
@@ -241,6 +242,13 @@ def save_run_outputs(
         ),
     }
 
+    model_load_times: Dict[str, Optional[float]] = {}
+    for rec in combined_results:
+        mid = str(rec.get("model_id") or "")
+        lts = rec.get("load_time_seconds")
+        if mid and lts is not None and mid not in model_load_times and float(lts) > 0:
+            model_load_times[mid] = round(float(lts), 4)
+
     metadata = {
         "run_id": run_id,
         "started_at_utc": started_at_utc,
@@ -249,6 +257,7 @@ def save_run_outputs(
         "dataset_path": str(config.dataset_path),
         "dataset_hash": dataset_hash,
         "models": model_specs_info,
+        "model_load_times": model_load_times,
         "prompt_template": {
             "name": config.prompt_template_name,
             "version": config.prompt_template_name,

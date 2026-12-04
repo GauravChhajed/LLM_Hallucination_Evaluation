@@ -1,0 +1,132 @@
+{
+  "run_id": "benchmark_100q_v1",
+  "started_at_utc": "2026-11-29T05:09:27.664733+00:00",
+  "finished_at_utc": "2026-11-29T05:09:44.190549+00:00",
+  "resumed_from_checkpoint": true,
+  "dataset_path": "c:\\Users\\hp\\OneDrive\\Desktop\\llm project\\LLM_Hallucination_Evaluation\\data\\evaluation_dataset.csv",
+  "dataset_hash": "c9c30df5660f978f163229e3d4b80363c4219a5b78db954934f21214f24b826c",
+  "models": [
+    {
+      "key": "qwen2.5-0.5b",
+      "display_name": "Qwen 2.5 0.5B Instruct (Local)",
+      "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "backend": "huggingface_local",
+      "architecture": "causal_lm",
+      "approx_vram_gb": 1.1,
+      "recommended_dtype": "float16",
+      "api_key_env": null,
+      "api_base_url": null,
+      "context_window": 32768,
+      "description": "Ultra-lightweight 0.5B causal model for fast baseline comparison.",
+      "tags": [
+        "local",
+        "fast",
+        "generator"
+      ],
+      "is_local": true
+    },
+    {
+      "key": "flan-t5-base",
+      "display_name": "FLAN-T5 Base 250M (Local)",
+      "model_id": "google/flan-t5-base",
+      "backend": "huggingface_local",
+      "architecture": "seq2seq_lm",
+      "approx_vram_gb": 1.0,
+      "recommended_dtype": "float32",
+      "api_key_env": null,
+      "api_base_url": null,
+      "context_window": 512,
+      "description": "Lightweight encoder-decoder model for fast extractive QA baselines.",
+      "tags": [
+        "local",
+        "seq2seq",
+        "fast"
+      ],
+      "is_local": true
+    }
+  ],
+  "model_load_times": {
+    "Qwen/Qwen2.5-0.5B-Instruct": 28.6044,
+    "google/flan-t5-base": 1.3285
+  },
+  "prompt_template": {
+    "name": "standard_neutral_v1",
+    "version": "standard_neutral_v1",
+    "system_prompt": "You are answering questions in an evaluation setting. Answer the question using the information available to you. If context is provided, consider it when formulating your answer. Provide a concise answer."
+  },
+  "generation_config": {
+    "max_new_tokens": 256,
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "do_sample": false,
+    "repetition_penalty": 1.05,
+    "seed": 42
+  },
+  "evaluation_models": {
+    "embedding_model_id": "sentence-transformers/all-MiniLM-L6-v2",
+    "nli_model_id": null
+  },
+  "evaluation_config": {
+    "correctness_config": {
+      "semantic_weight": 0.4,
+      "key_info_weight": 0.4,
+      "token_f1_weight": 0.2,
+      "correct_threshold": 0.72,
+      "partial_threshold": 0.42,
+      "require_numeric_consistency": true,
+      "require_refusal_alignment": true
+    },
+    "verification_config": {
+      "entailment_threshold": 0.55,
+      "contradiction_threshold": 0.6,
+      "embedding_support_threshold": 0.55,
+      "key_term_support_threshold": 0.5
+    },
+    "retrieval_top_k": 2,
+    "retrieval_min_similarity": 0.3
+  },
+  "judge_config": null,
+  "execution_mode": "sequential",
+  "resolved_device": "cpu",
+  "enabled_stages": {
+    "reference_evaluation": true,
+    "hallucination_detection": true,
+    "llm_judge": false
+  },
+  "omitted_stage_files": {
+    "judge_results.json": "Disabled via enable_judge=False."
+  },
+  "stage_counts": {
+    "total_question_model_pairs": 200,
+    "generation_success": 199,
+    "generation_empty": 1,
+    "generation_error": 0,
+    "generation_skipped_from_checkpoint": 199,
+    "reference_evaluated": 199,
+    "reference_failed": 0,
+    "reference_skipped": 1,
+    "hallucination_computed": 40,
+    "hallucination_no_context_evaluated": 159,
+    "hallucination_appropriate_refusal": 0,
+    "hallucination_failed": 0,
+    "hallucination_skipped": 1,
+    "judge_evaluated": 0,
+    "judge_failed": 0,
+    "judge_skipped": 200
+  },
+  "environment": {
+    "python": "3.13.2",
+    "torch": "2.15.0",
+    "transformers": "5.22.2",
+    "accelerate": "1.15.0",
+    "sentence-transformers": "6.3.0",
+    "huggingface-hub": "2.4.0",
+    "pandas": "3.1.1",
+    "numpy": "2.5.4",
+    "scikit-learn": "1.9.1",
+    "streamlit": "1.67.0",
+    "plotly": "7.1.0",
+    "requests": "2.34.2",
+    "python-dotenv": "1.2.4"
+  }
+}

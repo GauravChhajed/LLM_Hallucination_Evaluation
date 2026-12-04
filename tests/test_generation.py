@@ -341,3 +341,226 @@ def test_paired_dataset_generation_and_persistence(tmp_path) -> None:
     reloaded = load_generation_results(paths["json"])
     assert len(reloaded) == 2
     assert reloaded[0].generated_answer == "Model A answer."
+
+
+def test_model_loading_error_formatting_and_cleanup(monkeypatch) -> None:
+    """Verify ModelLoadError includes exception class, handles blank messages, preserves cause, and cleans up."""
+    spec = _local_spec()
+    gc_calls: List[int] = []
+
+    def track_gc() -> int:
+        gc_calls.append(1)
+        return 0
+
+    monkeypatch.setattr("src.generation.model_loader.gc.collect", track_gc)
+
+    class BlankMemoryError(MemoryError):
+        def __str__(self) -> str:
+            return ""
+
+    def failing_model_loader(*args: Any, **kwargs: Any) -> Any:
+        raise BlankMemoryError()
+
+    with pytest.raises(ModelLoadError) as exc_info:
+        load_local_hf_model(
+            spec,
+            preferred_device="cpu",
+            tokenizer_loader=lambda *a, **kw: MockTokenizer(),
+            model_loader=failing_model_loader,
+        )
+
+    msg = str(exc_info.value)
+    assert "BlankMemoryError" in msg
+    assert len(msg.strip()) > 0
+    assert isinstance(exc_info.value.__cause__, BlankMemoryError)
+    assert len(gc_calls) >= 1
+
+
+def test_bounded_retry_and_consecutive_failure_guard(monkeypatch) -> None:
+    """Verify max 1 retry on transient load failure and fast-fail guard on permanent failure."""
+    spec = _local_spec()
+    mock_tok = MockTokenizer(decoded_text="Recovered answer.")
+    mock_mdl = MockModel(output_tokens=[10, 11, 12, 99])
+
+    # Case 1: Transient failure on attempt 1, success on attempt 2 (1 retry)
+    attempts = {"count": 0}
+
+    def transient_loader(*args: Any, **kwargs: Any) -> LoadedLocalModel:
+        attempts["count"] += 1
+        if attempts["count"] == 1:
+            raise OSError("Transient file lock.")
+        return LoadedLocalModel(
+            spec=spec,
+            model=mock_mdl,
+            tokenizer=mock_tok,
+            device="cpu",
+            dtype="float32",
+            load_time_seconds=0.25,
+        )
+
+    monkeypatch.setattr("src.generation.generator.load_local_hf_model", transient_loader)
+    gen = HuggingFaceLocalGenerator(spec=spec, max_load_retries=1)
+    res = gen.generate(question_id="Q001", question="Capital of Australia?")
+    assert attempts["count"] == 2
+    assert res.is_success is True
+    assert res.generated_answer == "Recovered answer."
+
+    # Case 2: Persistent failure -> bounded to 2 attempts total, then guard halts further loads
+    fail_attempts = {"count": 0}
+
+    def persistent_failing_loader(*args: Any, **kwargs: Any) -> LoadedLocalModel:
+        fail_attempts["count"] += 1
+        raise RuntimeError("Simulated load failure at tensor 135/290.")
+
+    monkeypatch.setattr("src.generation.generator.load_local_hf_model", persistent_failing_loader)
+    gen_fail = HuggingFaceLocalGenerator(spec=spec, max_load_retries=1)
+
+    res1 = gen_fail.generate(question_id="Q001", question="Q1?")
+    assert fail_attempts["count"] == 2
+    assert res1.status == "error"
+    assert res1.generation_time_seconds == 0.0
+    assert res1.load_time_seconds is not None and res1.load_time_seconds >= 0.0
+    assert "RuntimeError" in (res1.error_message or "")
+    assert gen_fail._loaded is None
+
+    # Subsequent calls MUST NOT trigger additional load attempts (consecutive failure guard)
+    res2 = gen_fail.generate(question_id="Q002", question="Q2?")
+    res3 = gen_fail.generate(question_id="Q003", question="Q3?")
+    assert fail_attempts["count"] == 2
+    assert res2.status == "error"
+    assert res3.status == "error"
+
+    # Explicit unload resets state cleanly
+    gen_fail.unload()
+    assert gen_fail._permanent_load_error is None
+
+
+def test_load_time_separated_from_inference_time(monkeypatch) -> None:
+    """Verify load_time_seconds is captured separately and generation_time_seconds excludes load time."""
+    import time as time_mod
+
+    spec = _local_spec()
+    mock_tok = MockTokenizer(decoded_text="Fast inference.")
+    mock_mdl = MockModel(output_tokens=[10, 11, 12, 77])
+
+    def slow_loader(*args: Any, **kwargs: Any) -> LoadedLocalModel:
+        time_mod.sleep(0.15)
+        return LoadedLocalModel(
+            spec=spec,
+            model=mock_mdl,
+            tokenizer=mock_tok,
+            device="cpu",
+            dtype="float32",
+            load_time_seconds=0.15,
+        )
+
+    monkeypatch.setattr("src.generation.generator.load_local_hf_model", slow_loader)
+    gen = HuggingFaceLocalGenerator(spec=spec)
+
+    # First call triggers load (0.15s), but inference itself is < 0.05s
+    res1 = gen.generate(question_id="Q001", question="Capital of Australia?")
+    assert res1.is_success is True
+    assert res1.load_time_seconds == pytest.approx(0.15, abs=0.05)
+    assert res1.generation_time_seconds < 0.10
+
+    # Second call uses cached loaded model
+    res2 = gen.generate(question_id="Q002", question="Capital of France?")
+    assert res2.is_success is True
+    assert res2.generation_time_seconds < 0.10
+
+
+def test_causal_vs_seq2seq_token_budget_and_deterministic_config() -> None:
+    """Verify architecture-specific input budgets and deterministic greedy decoding config."""
+    from src.generation import compute_max_input_length
+
+    # Causal LM reserves max_new_tokens from total context window
+    assert compute_max_input_length("causal_lm", context_window=32768, max_new_tokens=256) == 32512
+    assert compute_max_input_length("causal_lm", context_window=2048, max_new_tokens=256) == 1792
+
+    # Seq2Seq LM applies encoder limit independently of decoder max_new_tokens
+    assert compute_max_input_length("seq2seq_lm", context_window=512, max_new_tokens=256) == 512
+
+    class TrackingMaxLenTokenizer(MockTokenizer):
+        def __init__(self) -> None:
+            super().__init__(decoded_text="42")
+            self.last_max_length: int | None = None
+
+        def __call__(self, text: str, return_tensors: str = "pt", truncation: bool = True, max_length: int = 512) -> MockEncodedBatch:
+            self.last_max_length = max_length
+            return super().__call__(text, return_tensors=return_tensors, truncation=truncation, max_length=max_length)
+
+    class MockHFGenConfig:
+        def __init__(self) -> None:
+            self.do_sample = True
+            self.temperature = 0.7
+            self.top_p = 0.8
+            self.top_k = 20
+
+    # Check FLAN-T5 receives full 512 encoder length with max_new_tokens=256
+    flan_spec = ModelSpec(
+        key="flan-t5-base",
+        display_name="FLAN-T5",
+        model_id="google/flan-t5-base",
+        backend=ModelBackend.HUGGINGFACE_LOCAL,
+        architecture="seq2seq_lm",
+        context_window=512,
+    )
+    flan_tok = TrackingMaxLenTokenizer()
+    flan_mdl = MockModel(output_tokens=[1, 2])
+    flan_gen = HuggingFaceLocalGenerator(
+        spec=flan_spec,
+        generation_config=GenerationConfig(max_new_tokens=256, do_sample=False, temperature=0.0),
+        loaded_model=LoadedLocalModel(flan_spec, flan_mdl, flan_tok, "cpu", "float32", 0.01),
+    )
+    flan_res = flan_gen.generate("Q066", "How many satellites?")
+    assert flan_tok.last_max_length == 512
+    assert flan_res.metadata["max_input_len"] == 512
+
+    # Check Qwen neutralizes generation_config sampling defaults when do_sample=False
+    qwen_spec = _local_spec("causal_lm")
+    qwen_tok = TrackingMaxLenTokenizer()
+    qwen_mdl = MockModel(output_tokens=[10, 11, 12, 99])
+    qwen_mdl.generation_config = MockHFGenConfig()
+    qwen_gen = HuggingFaceLocalGenerator(
+        spec=qwen_spec,
+        generation_config=GenerationConfig(max_new_tokens=256, do_sample=False, temperature=0.0),
+        loaded_model=LoadedLocalModel(qwen_spec, qwen_mdl, qwen_tok, "cpu", "float32", 0.01),
+    )
+    qwen_gen.generate("Q001", "Capital of Australia?")
+    assert qwen_tok.last_max_length == 2048 - 256
+    assert qwen_mdl.generation_config.do_sample is False
+    assert qwen_mdl.generation_config.temperature is None
+    assert qwen_mdl.generation_config.top_p is None
+    assert qwen_mdl.generation_config.top_k is None
+    assert qwen_mdl.last_generate_kwargs["do_sample"] is False
+    assert "temperature" not in qwen_mdl.last_generate_kwargs
+
+
+def test_backward_compatibility_with_legacy_saved_records(tmp_path) -> None:
+    """Verify older saved JSON records lacking load_time_seconds still reload cleanly."""
+    import json
+
+    legacy_payload = [
+        {
+            "question_id": "Q001",
+            "model_key": "qwen2.5-0.5b",
+            "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+            "backend": "huggingface_local",
+            "question": "What is the capital of Australia?",
+            "context": "",
+            "prompt_used": "Question: What is the capital of Australia?",
+            "generated_answer": "Canberra.",
+            "generation_time_seconds": 6.56,
+            "status": "success",
+            "error_message": None,
+            "metadata": {"device": "cpu"},
+        }
+    ]
+    legacy_path = tmp_path / "legacy_gen.json"
+    legacy_path.write_text(json.dumps(legacy_payload), encoding="utf-8")
+
+    reloaded = load_generation_results(legacy_path)
+    assert len(reloaded) == 1
+    assert reloaded[0].question_id == "Q001"
+    assert reloaded[0].load_time_seconds is None
+    assert reloaded[0].generation_time_seconds == 6.56

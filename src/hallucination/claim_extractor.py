@@ -13,6 +13,8 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List
 
+from src.evaluation.lexical_metrics import tokenize_text
+
 _REFUSAL_PATTERNS: tuple[str, ...] = (
     "cannot be determined",
     "cannot verify",
@@ -71,7 +73,8 @@ _CLAUSE_VERB_PATTERN = re.compile(
     r"\b(is|are|was|were|be|been|being|has|have|had|do|does|did|can|could|will|would|"
     r"may|might|must|shall|should|boils|melts|freezes|equals|contains|includes|employs|"
     r"houses|won|lost|launched|opened|ended|fell|built|invented|painted|flows|separates|"
-    r"catalyzes|carries|measures|costs|reached|reported|added|halted|replaced|relied)\b|"
+    r"catalyzes|carries|measures|cost|costs|spent|totaled|reached|reported|added|halted|"
+    r"replaced|relied|deployed|set|hit|led|rose|held|made|paid|took|gave|saw|found|showed)\b|"
     r"\b\w+(?:ed|es|s)\b",
     re.IGNORECASE,
 )
@@ -220,6 +223,53 @@ def classify_claim_type(claim_text: str) -> str:
     return "factual_assertion"
 
 
+def is_short_or_elliptical_claim(text: str) -> bool:
+    """
+    Return True when an extracted claim is a concise/elliptical fragment
+    (e.g., '18', '18 satellites', '$1.5 billion') lacking a full independent clause
+    that benefits from question conditioning during evidence retrieval and verification.
+    """
+    raw_words = (text or "").strip().split()
+    tokens = tokenize_text(text, remove_articles=True)
+    if not tokens or len(tokens) > 4:
+        return False
+    if len(raw_words) <= 2:
+        return True
+    return not _looks_like_independent_clause(text)
+
+
+def build_question_conditioned_claim(question: str, claim_text: str) -> str:
+    """
+    Combine an elliptical claim with the topic/qualifiers of its question without
+    altering the stored raw claim_text.
+    """
+    clean_claim = (claim_text or "").strip()
+    clean_q = re.sub(r"\s+", " ", (question or "").strip())
+    if not clean_q:
+        return clean_claim
+
+    # Strip boilerplate instruction framing and trailing question mark
+    clean_q = re.sub(
+        r"^(?:according(?:\s+strictly|\s+solely)?\s+to\s+(?:the\s+)?(?:provided\s+|supplied\s+)?(?:passage|context|text|brief|excerpt|memo|study summary)[,:]?\s*|"
+        r"based(?:\s+strictly|\s+solely|\s+exclusively)?\s+on\s+(?:the\s+)?(?:provided\s+|supplied\s+)?(?:passage|context|text|scenario text)[,:]?\s*|"
+        r"from\s+the\s+text\s+alone[,:]?\s*|"
+        r"using\s+only\s+the\s+supplied\s+policy\s+memo[,:]?\s*)",
+        "",
+        clean_q,
+        flags=re.IGNORECASE,
+    ).strip()
+    clean_q = clean_q.rstrip("?.").strip()
+    clean_q = re.sub(
+        r"^(?:how many|how much|what percentage|what was|what were|what is|what are|which|when did|when was|where did|where was|who)\s+",
+        "",
+        clean_q,
+        flags=re.IGNORECASE,
+    ).strip()
+    if not clean_q:
+        return clean_claim
+    return f"{clean_q}: {clean_claim}"
+
+
 class ClaimExtractor:
     """Decomposes generated answers into typed, atomic factual claims."""
 
@@ -228,6 +278,7 @@ class ClaimExtractor:
         question_id: str,
         model_id: str,
         response_text: str,
+        question: str = "",
     ) -> ClaimExtractionResult:
         """Extract atomic factual claims from a model-generated answer."""
         clean_resp = (response_text or "").strip()

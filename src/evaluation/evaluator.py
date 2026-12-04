@@ -75,6 +75,7 @@ class ResponseEvaluator:
         question_type: Optional[str] = None,
         expected_behavior: Optional[str] = None,
         hallucination_test_type: Optional[str] = None,
+        question: Optional[str] = None,
         extra_metadata: Optional[Dict[str, Any]] = None,
     ) -> EvaluationRecord:
         """Evaluate a single generated answer against its reference answer."""
@@ -87,6 +88,7 @@ class ResponseEvaluator:
             "question_type": question_type,
             "expected_behavior": expected_behavior,
             "hallucination_test_type": hallucination_test_type,
+            "question": question,
             "extra_metadata": extra_metadata or {},
         }
         return self.evaluate_batch([item])[0]
@@ -169,6 +171,7 @@ class ResponseEvaluator:
             q_type = item.get("question_type")
             exp_behavior = item.get("expected_behavior")
             test_type = item.get("hallucination_test_type")
+            q_text = item.get("question")
 
             final_status = base_status
             if base_status == "evaluated" and sem.status == "error":
@@ -182,6 +185,7 @@ class ResponseEvaluator:
                 question_type=q_type,
                 expected_behavior=exp_behavior,
                 hallucination_test_type=test_type,
+                question=str(q_text) if q_text else None,
             )
 
             metadata: Dict[str, Any] = {
@@ -234,6 +238,7 @@ class ResponseEvaluator:
         for _, row in dataset_df.iterrows():
             qid = str(row["question_id"])
             ref_lookup[qid] = {
+                "question": str(row.get("question", "") or ""),
                 "reference_answer": str(row.get("reference_answer", "") or ""),
                 "category": str(row.get("category", "") or ""),
                 "difficulty": str(row.get("difficulty", "") or ""),
@@ -257,6 +262,7 @@ class ResponseEvaluator:
                     "question_type": ref_info.get("category"),
                     "expected_behavior": ref_info.get("expected_behavior"),
                     "hallucination_test_type": ref_info.get("hallucination_test_type"),
+                    "question": ref_info.get("question") or str(res_dict.get("question", "") or ""),
                     "extra_metadata": {
                         "model_key": res_dict.get("model_key"),
                         "difficulty": ref_info.get("difficulty"),

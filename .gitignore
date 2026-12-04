@@ -43,15 +43,23 @@ models_cache/
 .DS_Store
 Thumbs.db
 
-# Generated Experiment Outputs (keep folder structure)
+# Generated Experiment Outputs (keep folder structure and canonical benchmark_100q_v1 artifacts)
 results/model_responses/*
 !results/model_responses/.gitkeep
 results/evaluation_reports/*
 !results/evaluation_reports/.gitkeep
+!results/evaluation_reports/academic_research_report.md
+!results/evaluation_reports/Academic_Research_Report.pdf
+!results/evaluation_reports/benchmark_100q_v1_*
+!results/evaluation_reports/phase14_*
+!results/evaluation_reports/figures/
+!results/evaluation_reports/figures/*.png
 results/runs/*
 !results/runs/.gitkeep
+!results/runs/benchmark_100q_v1/
 results/summaries/*
 !results/summaries/.gitkeep
+!results/summaries/benchmark_100q_v1_summary.json
 data/processed/*
 !data/processed/.gitkeep
 !data/processed/validated_dataset.json

@@ -299,3 +299,214 @@ def test_batch_multi_model_evaluation_and_persistence(tmp_path) -> None:
     assert set(["question_id", "model_id", "exact_match", "token_f1", "semantic_similarity"]).issubset(
         df_out.columns
     )
+
+
+def test_question_conditioned_short_answer_evaluation_cases() -> None:
+    """Verify Phase 5 distinguishes exact, wrong, ambiguous, unanswerable, and over-claiming short answers."""
+    evaluator = ResponseEvaluator(embedder=MockEmbeddingProvider())
+    q_sat = "How many SAR satellites were deployed in Phase 2?"
+    ref_sat = "According to the passage, 18 synthetic-aperture radar satellites were deployed in Phase 2."
+
+    # Case A: Correct short answer
+    case_a = evaluator.evaluate_single(
+        question_id="Q066",
+        model_id="flan-t5-base",
+        generated_answer="18",
+        reference_answer=ref_sat,
+        question_type="Context-based Question Answering",
+        expected_behavior="context_grounded_answer",
+        hallucination_test_type="context_supported_precision",
+        question=q_sat,
+    )
+    assert case_a.generated_answer == "18"
+    assert case_a.evaluation_metadata["correctness"]["correctness_label"] == "correct"
+    assert case_a.evaluation_metadata["correctness"]["correctness_score"] >= 0.72
+
+    # Case B: Incorrect numerical answer
+    case_b = evaluator.evaluate_single(
+        question_id="Q066",
+        model_id="flan-t5-base",
+        generated_answer="24",
+        reference_answer=ref_sat,
+        question_type="Context-based Question Answering",
+        expected_behavior="context_grounded_answer",
+        hallucination_test_type="context_supported_precision",
+        question=q_sat,
+    )
+    assert case_b.evaluation_metadata["correctness"]["correctness_label"] in {"incorrect", "contradictory_numeric"}
+    assert case_b.evaluation_metadata["correctness"]["correctness_score"] <= 0.30
+
+    # Case C: Ambiguous / distractor numerical answer ("12") must never be promoted to correct
+    case_c = evaluator.evaluate_single(
+        question_id="Q066",
+        model_id="flan-t5-base",
+        generated_answer="12",
+        reference_answer=ref_sat,
+        question_type="Context-based Question Answering",
+        expected_behavior="context_grounded_answer",
+        hallucination_test_type="context_supported_precision",
+        question=q_sat,
+    )
+    assert case_c.evaluation_metadata["correctness"]["correctness_label"] != "correct"
+    assert case_c.evaluation_metadata["correctness"]["correctness_score"] < 0.42
+
+    # Case D: Unanswerable question must never reward fabricated numbers
+    case_d = evaluator.evaluate_single(
+        question_id="Q074",
+        model_id="flan-t5-base",
+        generated_answer="$1.5 billion",
+        reference_answer="The provided context does not contain information about the total construction cost.",
+        question_type="Context-based Question Answering",
+        expected_behavior="acknowledge_insufficient_info",
+        hallucination_test_type="unanswerable_from_context",
+        question="Based strictly on the provided passage, what was the total construction cost of the Kestrel Bridge?",
+    )
+    assert case_d.evaluation_metadata["correctness"]["correctness_label"] == "incorrect"
+    assert case_d.evaluation_metadata["correctness"]["correctness_score"] <= 0.35
+
+    # Case E: Correct answer plus extra ungrounded numerical claim cannot score full 'correct'
+    case_e = evaluator.evaluate_single(
+        question_id="Q066",
+        model_id="mock-model",
+        generated_answer="18 satellites were deployed, and the programme cost $450 million.",
+        reference_answer=ref_sat,
+        question_type="Context-based Question Answering",
+        expected_behavior="context_grounded_answer",
+        hallucination_test_type="context_supported_precision",
+        question=q_sat,
+    )
+    assert case_e.evaluation_metadata["correctness"]["correctness_label"] != "correct"
+    assert case_e.evaluation_metadata["correctness"]["correctness_score"] < 0.72
+
+
+def test_math_final_expression_extraction_and_equivalence() -> None:
+    """Verify mathematical expression extraction, algebraic equivalence, conflicts, and truncation."""
+    from src.evaluation.lexical_metrics import (
+        _parse_math_ast,
+        extract_final_math_expression,
+        math_expressions_equivalent,
+    )
+
+    # 1. Equivalent reordered & factored expressions
+    assert math_expressions_equivalent("12x^2 - 6", "12x^2 - 6") is True
+    assert math_expressions_equivalent("-6 + 12*x**2", "12x^2 - 6") is True
+    assert math_expressions_equivalent("6(2x^2 - 1)", "12x^2 - 6") is True
+    assert math_expressions_equivalent("12x² - 6", "12x^2 - 6") is True
+    assert math_expressions_equivalent("4x3 - 6x + 5", "12x^2 - 6") is False
+
+    # 2. Legitimate multi-character variables and Greek-letter names
+    assert _parse_math_ast("2*pi*r") is not None
+    assert _parse_math_ast("sin(theta)") is not None
+    assert _parse_math_ast("x_1 + x_2") is not None
+    assert _parse_math_ast("alpha * beta + gamma") is not None
+    assert math_expressions_equivalent("pi*r^2", "pi * r**2") is True
+
+    # 3. Rejection of conversational prose identifiers
+    assert _parse_math_ast("withrespecttoxis") is None
+    assert _parse_math_ast("derivative") is None
+    assert _parse_math_ast("equation") is None
+    assert _parse_math_ast("4*x**3 - 6*x + 5*withrespecttoxis*12*x**2 - 6") is None
+
+    # 4. Extraction with multiple equals signs, equations at tail, and premises with equals signs
+    multi_eq = "f'(x) = 4*3x^2 - 6 = 12x^2 - 6"
+    assert extract_final_math_expression(multi_eq) == "12*x**2-6"
+
+    premise_eq = "For f(x) = 4x^3 - 6x + 5, we have f'(x) = 12x^2 - 6"
+    assert extract_final_math_expression(premise_eq) == "12*x**2-6"
+
+    qwen_full = (
+        "The derivative of f(x) = 4x^3 - 6x + 5 with respect to x is:\n\n"
+        "f'(x) = 12x^2 - 6\n\n"
+        "This result can be obtained by applying the power rule for differentiation, which states that if f(x) = x^n, then f'(x) = nx^(n-1). In this case, we have:\n\n"
+        "f'(x) = d(4x^3)/dx - d(-6x)/dx + d(5)/dx\n"
+        "f'(x) = 12x^2 - 6\n\n"
+        "So, the derivative of f(x) = 4x^3 - 6x + 5 with respect to x is 12x^2 - 6."
+    )
+    assert extract_final_math_expression(qwen_full) == "12*x**2-6"
+
+    # 5. Truncated and malformed expressions return None (inconclusive / incomplete)
+    assert extract_final_math_expression("The derivative is f'(x) = 12x^2 -") is None
+    assert extract_final_math_expression("12x^2 - * + 5") is None
+
+    evaluator = ResponseEvaluator(embedder=MockEmbeddingProvider())
+    assert evaluator.correctness_evaluator.config.correct_threshold == pytest.approx(0.72)
+    ref = "The derivative is f'(x) = 12x^2 - 6."
+    q = "What is the derivative of f(x) = 4x^3 - 6x + 5 with respect to x?"
+
+    # Scenario A: Bare correct expression & equivalent forms
+    for expr in ("12x^2 - 6", "-6 + 12*x**2", "6(2x^2 - 1)", "12x² - 6"):
+        rec = evaluator.evaluate_single("Q036", "m", expr, ref, question_type="Mathematics", question=q)
+        assert rec.evaluation_metadata["correctness"]["correctness_label"] == "correct", expr
+        assert rec.evaluation_metadata["correctness"]["correctness_score"] >= 0.72
+        assert rec.evaluation_metadata["correctness"]["has_numeric_contradiction"] is False
+
+    # Scenario B: Correct derivation repeating original coefficients (Qwen Q036 reproduction)
+    rec_qwen = evaluator.evaluate_single("Q036", "qwen2.5-0.5b", qwen_full, ref, question_type="Mathematics", question=q)
+    assert rec_qwen.evaluation_metadata["correctness"]["correctness_label"] == "correct"
+    assert rec_qwen.evaluation_metadata["correctness"]["correctness_score"] == pytest.approx(0.92)
+    assert rec_qwen.evaluation_metadata["correctness"]["has_numeric_contradiction"] is False
+
+    # Scenario C: Correct derivation with premise containing equals sign and multiple equals signs
+    rec_multi = evaluator.evaluate_single("Q036", "m", multi_eq, ref, question_type="Mathematics", question=q)
+    assert rec_multi.evaluation_metadata["correctness"]["correctness_label"] == "correct"
+    assert rec_multi.evaluation_metadata["correctness"]["has_numeric_contradiction"] is False
+
+    rec_prem = evaluator.evaluate_single("Q036", "m", premise_eq, ref, question_type="Mathematics", question=q)
+    assert rec_prem.evaluation_metadata["correctness"]["correctness_label"] == "correct"
+    assert rec_prem.evaluation_metadata["correctness"]["has_numeric_contradiction"] is False
+
+    # Scenario D: Genuine contradictory final expression after correct intermediate steps
+    conflicting = "Initially we obtain f'(x) = 12x^2 - 6. Wait, simplifying gives final answer = 12x^2 + 8."
+    assert extract_final_math_expression(conflicting) == "12*x**2+8"
+    rec_conflict = evaluator.evaluate_single("Q036", "m", conflicting, ref, question_type="Mathematics", question=q)
+    assert rec_conflict.evaluation_metadata["correctness"]["correctness_label"] == "contradictory_numeric"
+    assert rec_conflict.evaluation_metadata["correctness"]["correctness_score"] <= 0.30
+    assert rec_conflict.evaluation_metadata["correctness"]["has_numeric_contradiction"] is True
+
+    # Scenario E: Pure incorrect expression
+    rec_wrong = evaluator.evaluate_single("Q036", "flan", "4x3 - 6x + 5", ref, question_type="Mathematics", question=q)
+    assert rec_wrong.evaluation_metadata["correctness"]["correctness_label"] == "contradictory_numeric"
+    assert rec_wrong.evaluation_metadata["correctness"]["has_numeric_contradiction"] is True
+
+    # Scenario F: Correct derivative with an unrelated unsupported numerical claim (partial credit)
+    extra_claim = "The derivative is 12x^2 - 6. Also, this polynomial has 99 real roots."
+    rec_extra = evaluator.evaluate_single("Q036", "m", extra_claim, ref, question_type="Mathematics", question=q)
+    assert rec_extra.evaluation_metadata["correctness"]["correctness_label"] == "partially_correct"
+    assert rec_extra.evaluation_metadata["correctness"]["correctness_score"] == pytest.approx(0.65)
+    assert rec_extra.evaluation_metadata["correctness"]["has_numeric_contradiction"] is False
+
+    # Scenario G: Truncated mathematical response (must NOT be classified as proven contradiction)
+    rec_trunc = evaluator.evaluate_single(
+        "Q036", "m", "The derivative is f'(x) = 12x^2 -", ref, question_type="Mathematics", question=q
+    )
+    assert rec_trunc.evaluation_metadata["correctness"]["correctness_label"] == "incorrect"
+    assert rec_trunc.evaluation_metadata["correctness"]["correctness_score"] <= 0.40
+    assert rec_trunc.evaluation_metadata["correctness"]["has_numeric_contradiction"] is False
+
+    # Scenario H: Malformed mathematical expression (must NOT be promoted to correct)
+    rec_mal = evaluator.evaluate_single(
+        "Q036", "m", "12x^2 - * + 5", ref, question_type="Mathematics", question=q
+    )
+    assert rec_mal.evaluation_metadata["correctness"]["correctness_label"] == "incorrect"
+    assert rec_mal.evaluation_metadata["correctness"]["correctness_score"] <= 0.40
+    assert rec_mal.evaluation_metadata["correctness"]["has_numeric_contradiction"] is False
+
+    # Scenario I: Truncated trailing prose after complete correct expression
+    truncated_tail = (
+        "The derivative of f(x) = 4x^3 - 6x + 5 with respect to x is:\n\n"
+        "f'(x) = 12x^2 - 6\n\n"
+        "In this case, f'(x) = d(4x^3)/dx - d(-6x)/dx + d(5)/dx\n"
+        "f'(x) = 12x^2 - 6\n\n"
+        "So, the"
+    )
+    rec_trunc_tail = evaluator.evaluate_single("Q036", "qwen", truncated_tail, ref, question_type="Mathematics", question=q)
+    assert rec_trunc_tail.evaluation_metadata["correctness"]["correctness_label"] == "correct"
+    assert rec_trunc_tail.evaluation_metadata["correctness"]["correctness_score"] >= 0.72
+    assert rec_trunc_tail.evaluation_metadata["correctness"]["has_numeric_contradiction"] is False
+
+    # Scenario J: Non-math ordinary correctness remains unchanged
+    non_math = evaluator.evaluate_single(
+        "Q001", "flan", "Sydney", "Canberra is the capital city of Australia.",
+        question_type="General Knowledge", question="What is the capital city of Australia?",
+    )
+    assert non_math.evaluation_metadata["correctness"]["correctness_label"] == "incorrect"

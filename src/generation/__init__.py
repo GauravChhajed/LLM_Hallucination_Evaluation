@@ -5,6 +5,7 @@ from src.generation.generator import (
     BaseLLMGenerator,
     GenerationResult,
     HuggingFaceLocalGenerator,
+    compute_max_input_length,
     create_generator,
     set_reproducible_seed,
 )
@@ -45,6 +46,7 @@ __all__ = [
     "PromptTemplate",
     "STANDARD_EVAL_TEMPLATE",
     "build_qa_prompt",
+    "compute_max_input_length",
     "create_generator",
     "format_prompt_for_tokenizer",
     "generate_paired_responses",

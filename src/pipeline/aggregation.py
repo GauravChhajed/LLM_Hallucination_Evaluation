@@ -95,6 +95,14 @@ def _aggregate_subset(records: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
                     if r.get("generation_status") in {"success", "empty_response"}
                 ]
             ),
+            "load_time_seconds": _stat_block(
+                [
+                    r.get("load_time_seconds")
+                    for r in records
+                    if r.get("load_time_seconds") is not None
+                    and float(r.get("load_time_seconds") or 0.0) > 0.0
+                ]
+            ),
         },
         "reference_evaluation": {
             "n_evaluated": len(p5_evaluated),

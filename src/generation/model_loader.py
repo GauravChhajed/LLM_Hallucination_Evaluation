@@ -7,6 +7,7 @@ and informative failure reporting without silently substituting models.
 
 from __future__ import annotations
 
+import gc
 import time
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
@@ -86,12 +87,14 @@ def load_local_hf_model(
     local_files_only: bool = False,
     tokenizer_loader: Optional[Callable[..., Any]] = None,
     model_loader: Optional[Callable[..., Any]] = None,
+    low_cpu_mem_usage: bool = True,
 ) -> LoadedLocalModel:
     """
     Load a local Hugging Face tokenizer and model according to `spec`.
 
     Supports dependency injection (`tokenizer_loader`, `model_loader`) for testing
-    without network calls or model weight downloads.
+    without network calls or model weight downloads. Performs safe cleanup of
+    partially loaded allocations on error.
     """
     if spec.backend != ModelBackend.HUGGINGFACE_LOCAL:
         raise ModelLoadError(
@@ -104,10 +107,17 @@ def load_local_hf_model(
     try:
         device = resolve_device(preferred_device)
     except Exception as exc:
-        raise ModelLoadError(f"Device resolution failed for '{spec.key}': {exc}") from exc
+        cls_name = exc.__class__.__name__
+        details = str(exc).strip() or repr(exc)
+        raise ModelLoadError(
+            f"Device resolution failed for '{spec.key}' [{cls_name}]: {details}"
+        ) from exc
 
     torch_dtype = resolve_torch_dtype(spec.recommended_dtype, device)
     start_time = time.perf_counter()
+
+    tokenizer: Any = None
+    model: Any = None
 
     try:
         from transformers import AutoModelForCausalLM, AutoModelForSeq2SeqLM, AutoTokenizer
@@ -129,21 +139,50 @@ def load_local_hf_model(
         else:
             mdl_fn = AutoModelForCausalLM.from_pretrained
 
-        model = mdl_fn(
-            spec.model_id,
-            cache_dir=cache_dir,
-            dtype=torch_dtype,
-            local_files_only=local_files_only,
-        )
+        # Pass low_cpu_mem_usage safely (fallback without kwarg for mocks/custom loaders)
+        load_kwargs: dict[str, Any] = {
+            "cache_dir": cache_dir,
+            "local_files_only": local_files_only,
+            "dtype": torch_dtype,
+        }
+        if low_cpu_mem_usage:
+            load_kwargs["low_cpu_mem_usage"] = True
+
+        try:
+            model = mdl_fn(spec.model_id, **load_kwargs)
+        except TypeError as te:
+            # Fallback if loader does not accept dtype or low_cpu_mem_usage
+            if "low_cpu_mem_usage" in load_kwargs:
+                load_kwargs.pop("low_cpu_mem_usage", None)
+                try:
+                    model = mdl_fn(spec.model_id, **load_kwargs)
+                except TypeError:
+                    load_kwargs.pop("dtype", None)
+                    model = mdl_fn(spec.model_id, **load_kwargs)
+            else:
+                load_kwargs.pop("dtype", None)
+                model = mdl_fn(spec.model_id, **load_kwargs)
 
         if hasattr(model, "to"):
             model = model.to(device)
         if hasattr(model, "eval"):
             model.eval()
     except Exception as exc:
+        # Safe cleanup after failed load: release temporary references and free memory
+        tokenizer = None
+        model = None
+        gc.collect()
+        if torch.cuda.is_available():
+            try:
+                torch.cuda.empty_cache()
+            except Exception:
+                pass
+
+        cls_name = exc.__class__.__name__
+        details = str(exc).strip() or repr(exc)
         raise ModelLoadError(
             f"Failed to load local Hugging Face model '{spec.model_id}' "
-            f"(key='{spec.key}', device='{device}'): {exc}"
+            f"(key='{spec.key}', device='{device}') [{cls_name}]: {details}"
         ) from exc
 
     elapsed = round(time.perf_counter() - start_time, 4)

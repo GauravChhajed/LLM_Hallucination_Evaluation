@@ -151,7 +151,8 @@ class EvaluationPipelineRunner:
             generator: Optional[BaseLLMGenerator] = None
             try:
                 generator = self._make_generator(spec)
-                for _, row in dataset_df.iterrows():
+                row_list = list(dataset_df.iterrows())
+                for row_idx, (_, row) in enumerate(row_list):
                     qid = str(row["question_id"])
                     key = (spec.model_id, qid)
                     completed_steps += 1
@@ -182,6 +183,7 @@ class EvaluationPipelineRunner:
                             prompt_used="",
                             generated_answer="",
                             generation_time_seconds=0.0,
+                            load_time_seconds=0.0,
                             status="error",
                             error_message=f"Unexpected generation failure: {exc}",
                         )
@@ -191,6 +193,50 @@ class EvaluationPipelineRunner:
                         checkpoint.save_generation_checkpoint(generation_map)
                     if progress_callback is not None:
                         progress_callback("generation", completed_steps, total_gen_steps)
+
+                    # Consecutive loading failure guard:
+                    # If model loading failed, do not repeat load attempts across all remaining questions.
+                    # Record explicit per-question error records immediately.
+                    is_load_failure = bool(
+                        res.status == "error"
+                        and (
+                            res.metadata.get("load_error")
+                            or "Model loading failed" in str(res.error_message)
+                            or "Failed to load local" in str(res.error_message)
+                            or "Device resolution failed" in str(res.error_message)
+                        )
+                    )
+                    if is_load_failure:
+                        load_err_msg = res.error_message or "Model loading failure."
+                        load_sec = res.load_time_seconds
+                        for _, rem_row in row_list[row_idx + 1:]:
+                            rem_qid = str(rem_row["question_id"])
+                            rem_key = (spec.model_id, rem_qid)
+                            completed_steps += 1
+                            if not self._should_skip_generation(generation_map.get(rem_key)):
+                                generation_map[rem_key] = GenerationResult(
+                                    question_id=rem_qid,
+                                    model_key=spec.key,
+                                    model_id=spec.model_id,
+                                    backend=spec.backend.value,
+                                    question=str(rem_row["question"]),
+                                    context=str(rem_row.get("context", "") or ""),
+                                    prompt_used="",
+                                    generated_answer="",
+                                    generation_time_seconds=0.0,
+                                    load_time_seconds=load_sec,
+                                    status="error",
+                                    error_message=f"Model loading failure guard: {load_err_msg}",
+                                    metadata={
+                                        "load_error": load_err_msg,
+                                        "consecutive_failure_guard": True,
+                                    },
+                                )
+                            if progress_callback is not None:
+                                progress_callback("generation", completed_steps, total_gen_steps)
+                        if self.config.save_incremental:
+                            checkpoint.save_generation_checkpoint(generation_map)
+                        break
             except Exception as exc:
                 # If generator initialization fails, record explicit error per pending question
                 for row in pending_rows:
@@ -206,6 +252,7 @@ class EvaluationPipelineRunner:
                         prompt_used="",
                         generated_answer="",
                         generation_time_seconds=0.0,
+                        load_time_seconds=0.0,
                         status="error",
                         error_message=f"Model initialization failed: {exc}",
                     )

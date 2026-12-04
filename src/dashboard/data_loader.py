@@ -212,6 +212,7 @@ def _reconstruct_partial_records(run_dir: Path, warnings: List[str]) -> List[Dic
                 "generated_answer": str(gen.get("generated_answer") or ""),
                 "generation_status": str(gen.get("status") or "unknown"),
                 "generation_time_seconds": gen.get("generation_time_seconds"),
+                "load_time_seconds": gen.get("load_time_seconds"),
                 "generation_error": gen.get("error_message"),
                 "exact_match": p5.get("exact_match") if p5 else None,
                 "normalized_exact_match": p5.get("normalized_exact_match") if p5 else None,

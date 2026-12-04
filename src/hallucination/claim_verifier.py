@@ -15,7 +15,11 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from src.evaluation.correctness import extract_key_terms, extract_numeric_tokens
 from src.evaluation.lexical_metrics import tokenize_text
-from src.hallucination.claim_extractor import ExtractedClaim
+from src.hallucination.claim_extractor import (
+    ExtractedClaim,
+    build_question_conditioned_claim,
+    is_short_or_elliptical_claim,
+)
 from src.hallucination.evidence_retriever import EvidenceRetrievalResult
 from src.utils.config import AppConfig, get_config, resolve_device
 
@@ -211,10 +215,35 @@ def _has_negation_flip(claim_text: str, evidence_text: str) -> bool:
     return overlap_ratio >= 0.45
 
 
-def _detect_numeric_conflict(claim_text: str, evidence_text: str) -> Optional[str]:
+_CURRENCY_WORDS: frozenset[str] = frozenset({"dollar", "dollars", "usd", "million", "billion", "cost", "price", "budget", "fee", "revenue"})
+_LENGTH_WORDS: frozenset[str] = frozenset({"km", "kilometer", "kilometers", "meter", "meters", "cm", "mm", "mile", "miles"})
+_TIME_UNIT_WORDS: frozenset[str] = frozenset({"second", "seconds", "minute", "minutes", "hour", "hours", "day", "days", "year", "years"})
+
+
+def _has_incompatible_units(text_a: str, text_b: str) -> bool:
+    """Return True when two texts explicitly refer to disjoint measurement dimensions (e.g. currency vs length)."""
+    toks_a = set(tokenize_text(text_a, remove_articles=True))
+    toks_b = set(tokenize_text(text_b, remove_articles=True))
+    if "$" in text_a:
+        toks_a.add("dollar")
+    if "$" in text_b:
+        toks_b.add("dollar")
+    groups = (_CURRENCY_WORDS, _LENGTH_WORDS, _TIME_UNIT_WORDS)
+    dims_a = {i for i, grp in enumerate(groups) if toks_a & grp}
+    dims_b = {i for i, grp in enumerate(groups) if toks_b & grp}
+    return bool(dims_a and dims_b and not (dims_a & dims_b))
+
+
+def _detect_numeric_conflict(
+    claim_text: str,
+    evidence_text: str,
+    topic_text: Optional[str] = None,
+) -> Optional[str]:
     """
     Detect numerical/year contradictions between a claim and closely matching evidence.
 
+    When `topic_text` is supplied (e.g., question-conditioned claim), numeric values
+    come strictly from raw `claim_text` while subject/topic overlap uses `topic_text`.
     Returns a descriptive conflict message if conflicting numbers are detected, else None.
     """
     claim_nums = extract_numeric_tokens(claim_text)
@@ -226,11 +255,16 @@ def _detect_numeric_conflict(claim_text: str, evidence_text: str) -> Optional[st
     if not missing_in_ev:
         return None
 
+    subject_source = topic_text or claim_text
+    if _has_incompatible_units(subject_source, evidence_text):
+        return None
+
     # Require substantive shared non-numeric, non-unit subject overlap before calling it
-    # a contradiction rather than an unrelated measurement on a different subject.
+    # a contradiction rather than an unrelated measurement on a different attribute.
+    subject_nums = extract_numeric_tokens(subject_source)
     claim_words = {
-        t for t in extract_key_terms(claim_text)
-        if t not in claim_nums and t not in _GENERIC_UNIT_WORDS
+        t for t in extract_key_terms(subject_source)
+        if t not in subject_nums and t not in _GENERIC_UNIT_WORDS
     }
     ev_words = {
         t for t in extract_key_terms(evidence_text)
@@ -238,10 +272,18 @@ def _detect_numeric_conflict(claim_text: str, evidence_text: str) -> Optional[st
     }
     if not claim_words:
         return None
+    if topic_text:
+        raw_words = {
+            t for t in extract_key_terms(claim_text)
+            if t not in claim_nums and t not in _GENERIC_UNIT_WORDS
+        }
+        if raw_words and not (raw_words & ev_words):
+            return None
     shared_subject = claim_words & ev_words
     topic_overlap = len(shared_subject) / len(claim_words)
 
-    if len(shared_subject) >= 1 and topic_overlap >= 0.40:
+    min_overlap = 0.50 if topic_text else 0.40
+    if len(shared_subject) >= 1 and topic_overlap >= min_overlap:
         return (
             f"Claim numeric/date value(s) {sorted(missing_in_ev)} conflict with "
             f"context evidence value(s) {sorted(ev_nums)}."
@@ -269,6 +311,7 @@ class ClaimVerifier:
         self,
         claim: ExtractedClaim,
         retrieval: EvidenceRetrievalResult,
+        question: str = "",
     ) -> ClaimVerificationResult:
         """Verify a single claim using its retrieved context evidence."""
         if not retrieval.has_context:
@@ -287,6 +330,14 @@ class ClaimVerifier:
                 verifier_backend=self._backend_name(),
                 details={"confidence_interpretation": "not_applicable_no_context"},
             )
+
+        clean_question = (question or "").strip()
+        is_conditioned = bool(clean_question and is_short_or_elliptical_claim(claim.claim_text))
+        eval_claim_text = (
+            build_question_conditioned_claim(clean_question, claim.claim_text)
+            if is_conditioned
+            else claim.claim_text
+        )
 
         evidence_items = retrieval.retrieved_evidence
         if not evidence_items:
@@ -320,6 +371,7 @@ class ClaimVerifier:
                 details={
                     "confidence_interpretation": "classification_confidence_insufficient_evidence_not_falsehood",
                     "best_context_similarity": best_sim_clamped,
+                    "question_conditioned": is_conditioned,
                 },
             )
 
@@ -328,32 +380,62 @@ class ClaimVerifier:
         best_sim = max(0.0, max(evidence_scores)) if evidence_scores else 0.0
         combined_premise = " ".join(evidence_texts)
 
-        # 1. Deterministic numeric/date conflict guard
-        for ev_sent in evidence_texts:
-            num_conflict = _detect_numeric_conflict(claim.claim_text, ev_sent)
-            if num_conflict:
-                return ClaimVerificationResult(
-                    claim_id=claim.claim_id,
-                    question_id=claim.question_id,
-                    model_id=claim.model_id,
-                    claim_text=claim.claim_text,
-                    claim_type=claim.claim_type,
-                    retrieved_evidence=evidence_texts,
-                    evidence_scores=evidence_scores,
-                    verification_label=LABEL_CONTRADICTED,
-                    confidence=0.92,
-                    evidence_strength=round(best_sim, 6),
-                    explanation=num_conflict,
-                    verifier_backend=self._backend_name(),
-                    details={
-                        "rule_trigger": "numeric_conflict",
-                        "confidence_interpretation": "classification_confidence_contradiction",
-                    },
+        # Ensure any numeric qualifier from the question (e.g., Phase '2') present in context
+        # also appears in the retrieved evidence before allowing SUPPORTED on short claims.
+        ev_nums = extract_numeric_tokens(combined_premise)
+        qualifier_grounded = True
+        required_q_nums: set[str] = set()
+        if is_conditioned:
+            q_nums = extract_numeric_tokens(clean_question)
+            ctx_nums = extract_numeric_tokens(" ".join(retrieval.context_sentences or evidence_texts))
+            required_q_nums = q_nums & ctx_nums
+            if required_q_nums and not required_q_nums.issubset(ev_nums):
+                qualifier_grounded = False
+
+        # 1. Deterministic numeric/date conflict guard (checks raw claim numbers against evidence).
+        # Skip false conflicts from unrelated sibling sentences when a retrieved sentence matching
+        # all required question qualifiers already grounds every number in the claim.
+        claim_nums = extract_numeric_tokens(claim.claim_text)
+        qualified_sents = (
+            [s for s in evidence_texts if required_q_nums.issubset(extract_numeric_tokens(s))]
+            if required_q_nums
+            else list(evidence_texts)
+        )
+        already_grounded_in_qualified = bool(
+            claim_nums
+            and any(claim_nums.issubset(extract_numeric_tokens(s)) for s in qualified_sents)
+        )
+        if not already_grounded_in_qualified:
+            for ev_sent in (qualified_sents or evidence_texts):
+                num_conflict = _detect_numeric_conflict(
+                    claim.claim_text,
+                    ev_sent,
+                    topic_text=eval_claim_text if is_conditioned else None,
                 )
+                if num_conflict:
+                    return ClaimVerificationResult(
+                        claim_id=claim.claim_id,
+                        question_id=claim.question_id,
+                        model_id=claim.model_id,
+                        claim_text=claim.claim_text,
+                        claim_type=claim.claim_type,
+                        retrieved_evidence=evidence_texts,
+                        evidence_scores=evidence_scores,
+                        verification_label=LABEL_CONTRADICTED,
+                        confidence=0.92,
+                        evidence_strength=round(best_sim, 6),
+                        explanation=num_conflict,
+                        verifier_backend=self._backend_name(),
+                        details={
+                            "rule_trigger": "numeric_conflict",
+                            "confidence_interpretation": "classification_confidence_contradiction",
+                            "question_conditioned": is_conditioned,
+                        },
+                    )
 
         # 2. Deterministic negation polarity flip guard
         for ev_sent in evidence_texts:
-            if _has_negation_flip(claim.claim_text, ev_sent):
+            if _has_negation_flip(eval_claim_text, ev_sent):
                 return ClaimVerificationResult(
                     claim_id=claim.claim_id,
                     question_id=claim.question_id,
@@ -372,13 +454,14 @@ class ClaimVerifier:
                     details={
                         "rule_trigger": "negation_flip",
                         "confidence_interpretation": "classification_confidence_contradiction",
+                        "question_conditioned": is_conditioned,
                     },
                 )
 
         # 3. Optional NLI cross-encoder verification
         if self.nli_scorer is not None:
             try:
-                nli = self.nli_scorer.score(combined_premise, claim.claim_text)
+                nli = self.nli_scorer.score(combined_premise, eval_claim_text)
                 if nli.contradiction >= self.config.contradiction_threshold:
                     return ClaimVerificationResult(
                         claim_id=claim.claim_id,
@@ -399,9 +482,10 @@ class ClaimVerifier:
                         details={
                             "nli_scores": asdict(nli),
                             "confidence_interpretation": "classification_confidence_contradiction",
+                            "question_conditioned": is_conditioned,
                         },
                     )
-                if nli.entailment >= self.config.entailment_threshold:
+                if nli.entailment >= self.config.entailment_threshold and qualifier_grounded:
                     return ClaimVerificationResult(
                         claim_id=claim.claim_id,
                         question_id=claim.question_id,
@@ -421,6 +505,7 @@ class ClaimVerifier:
                         details={
                             "nli_scores": asdict(nli),
                             "confidence_interpretation": "classification_confidence_support",
+                            "question_conditioned": is_conditioned,
                         },
                     )
                 nei_nli_conf = round(
@@ -440,13 +525,14 @@ class ClaimVerifier:
                     evidence_strength=round(min(best_sim, nli.entailment) if best_sim > 0 else nli.entailment, 6),
                     explanation=(
                         f"Neither NLI entailment ({nli.entailment:.2f}) nor contradiction "
-                        f"({nli.contradiction:.2f}) met verification thresholds; claim is "
-                        "unverified by context, not established as false."
+                        f"({nli.contradiction:.2f}) met verification thresholds (or question qualifier ungrounded); "
+                        "claim is unverified by context, not established as false."
                     ),
                     verifier_backend=self._backend_name(),
                     details={
                         "nli_scores": asdict(nli),
                         "confidence_interpretation": "classification_confidence_insufficient_evidence_not_falsehood",
+                        "question_conditioned": is_conditioned,
                     },
                 )
             except Exception as exc:
@@ -458,15 +544,14 @@ class ClaimVerifier:
             nli_error_note = ""
 
         # 4. Semantic-evidence + key-term consistency check (when NLI is not active)
-        claim_terms = set(extract_key_terms(claim.claim_text))
+        claim_terms = set(extract_key_terms(eval_claim_text))
         evidence_terms = set(extract_key_terms(combined_premise))
         term_coverage = (
             len(claim_terms & evidence_terms) / len(claim_terms) if claim_terms else 0.0
         )
 
-        # Ensure any numbers appearing in the claim are also grounded in retrieved evidence
+        # Ensure any numbers appearing in the raw claim are also grounded in retrieved evidence
         claim_nums = extract_numeric_tokens(claim.claim_text)
-        ev_nums = extract_numeric_tokens(combined_premise)
         numbers_grounded = claim_nums.issubset(ev_nums)
 
         best_sim = max(0.0, max(evidence_scores)) if evidence_scores else 0.0
@@ -475,6 +560,7 @@ class ClaimVerifier:
             best_sim >= self.config.embedding_support_threshold
             and term_coverage >= self.config.key_term_support_threshold
             and numbers_grounded
+            and qualifier_grounded
         ):
             confidence = round(min(1.0, ev_strength), 6)
             return ClaimVerificationResult(
@@ -497,6 +583,8 @@ class ClaimVerifier:
                     "best_similarity": best_sim,
                     "key_term_coverage": round(term_coverage, 6),
                     "numbers_grounded": numbers_grounded,
+                    "qualifier_grounded": qualifier_grounded,
+                    "question_conditioned": is_conditioned,
                     "confidence_interpretation": "classification_confidence_support",
                 },
             )

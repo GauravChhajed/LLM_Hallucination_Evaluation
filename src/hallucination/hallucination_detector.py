@@ -127,6 +127,7 @@ class HallucinationDetector:
         hallucination_test_type: str = "",
         expected_behavior: str = "",
         generation_status: str = "success",
+        question: str = "",
     ) -> HallucinationDetectionRecord:
         """Analyze a single generated answer for faithfulness and hallucination."""
         clean_context = (context or "").strip()
@@ -168,14 +169,17 @@ class HallucinationDetector:
             question_id=question_id,
             model_id=model_id,
             response_text=clean_answer,
+            question=question,
         )
 
         # Case 1: Context-bearing question -> full claim retrieval & verification
         if has_context:
             claim_pairs = [(c.claim_id, c.claim_text) for c in extraction.claims]
-            retrievals = self.evidence_retriever.retrieve_for_claims(claim_pairs, clean_context)
+            retrievals = self.evidence_retriever.retrieve_for_claims(
+                claim_pairs, clean_context, question=question
+            )
             verifications: List[ClaimVerificationResult] = [
-                self.claim_verifier.verify(claim, ret)
+                self.claim_verifier.verify(claim, ret, question=question)
                 for claim, ret in zip(extraction.claims, retrievals)
             ]
 
@@ -353,6 +357,7 @@ class HallucinationDetector:
                 hallucination_test_type=str(item.get("hallucination_test_type") or ""),
                 expected_behavior=str(item.get("expected_behavior") or ""),
                 generation_status=str(item.get("generation_status") or "success"),
+                question=str(item.get("question") or ""),
             )
             for item in items
         ]
@@ -367,6 +372,7 @@ class HallucinationDetector:
         for _, row in dataset_df.iterrows():
             qid = str(row["question_id"])
             lookup[qid] = {
+                "question": str(row.get("question", "") or ""),
                 "context": str(row.get("context", "") or ""),
                 "reference_answer": str(row.get("reference_answer", "") or ""),
                 "category": str(row.get("category", "") or ""),
@@ -384,6 +390,7 @@ class HallucinationDetector:
                     "question_id": qid,
                     "model_id": str(res_dict.get("model_id", "")),
                     "generated_answer": str(res_dict.get("generated_answer", "") or ""),
+                    "question": row_info.get("question", str(res_dict.get("question", "") or "")),
                     "context": row_info.get("context", str(res_dict.get("context", "") or "")),
                     "reference_answer": row_info.get("reference_answer", ""),
                     "category": row_info.get("category", ""),

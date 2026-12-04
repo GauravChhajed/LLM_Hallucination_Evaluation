@@ -15,7 +15,12 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional, Set
 
-from src.evaluation.lexical_metrics import LexicalMetricsResult, tokenize_text
+from src.evaluation.lexical_metrics import (
+    LexicalMetricsResult,
+    extract_final_math_expression,
+    math_expressions_equivalent,
+    tokenize_text,
+)
 
 _STOPWORDS: frozenset[str] = frozenset(
     {
@@ -166,6 +171,75 @@ def is_refusal_or_correction_expected(
     return detects_refusal_or_correction(reference_answer)
 
 
+_INTERROGATIVE_STOPWORDS: frozenset[str] = frozenset(
+    {"how", "many", "much", "what", "which", "when", "where", "who", "whom", "whose", "why", "did", "do", "does"}
+)
+
+
+def _is_short_or_elliptical_answer(text: str) -> bool:
+    """Return True for concise short/elliptical answers (e.g., '18', '18 satellites', 'Sydney')."""
+    tokens = tokenize_text(text, remove_articles=True)
+    if not tokens or len(tokens) > 4:
+        return False
+    # Multi-sentence prose answers are not elliptical short answers
+    if len(re.split(r"(?<!\d)[.!?](?!\d)\s+", text.strip())) > 1:
+        return False
+    return True
+
+
+def _assess_short_answer_target_slot(
+    question: str,
+    generated_answer: str,
+    reference_key_terms: List[str],
+    ref_nums: Set[str],
+    gen_nums: Set[str],
+) -> tuple[bool, Optional[float], str]:
+    """
+    Evaluate concise/elliptical answers against the question-conditioned reference target slot.
+
+    Returns (matched, target_score_override, note).
+    """
+    q_terms = set(extract_key_terms(question)) | _INTERROGATIVE_STOPWORDS
+    q_nums = extract_numeric_tokens(question)
+
+    ref_focus_nums = ref_nums - q_nums
+    ref_focus_terms = [t for t in reference_key_terms if t not in q_terms]
+
+    gen_terms = set(extract_key_terms(generated_answer))
+    gen_non_num_terms = {t for t in gen_terms if t not in gen_nums}
+    allowed_vocab = q_terms | set(reference_key_terms)
+
+    # Extra numbers that belong neither to reference nor to the question disqualify exact promotion
+    if gen_nums - ref_nums - q_nums:
+        return False, None, ""
+
+    # Purely numeric / quantitative target slot (e.g., "18" or "18 satellites" for Q066)
+    if ref_focus_nums and gen_nums == ref_focus_nums and gen_non_num_terms.issubset(allowed_vocab):
+        # If non-numeric words appear in a non-quantitative entity question, ensure they aren't missing key focus
+        if not gen_non_num_terms or len(gen_non_num_terms & set(ref_focus_terms)) >= 1 or gen_non_num_terms.issubset(q_terms):
+            return (
+                True,
+                0.90,
+                "Short numeric answer matches question-conditioned reference target slot.",
+            )
+
+    # Non-numeric or mixed concise factual slot (e.g., "Canberra", "George Washington", "Au")
+    if ref_focus_terms:
+        ref_focus_set = set(ref_focus_terms)
+        if (
+            ref_focus_set.issubset(gen_terms)
+            and gen_terms.issubset(allowed_vocab)
+            and ref_focus_nums.issubset(gen_nums)
+        ):
+            return (
+                True,
+                0.90,
+                "Short answer matches question-conditioned reference target slot.",
+            )
+
+    return False, None, ""
+
+
 class ReferenceCorrectnessEvaluator:
     """
     Combines lexical overlap, key-term coverage, numeric verification, refusal
@@ -184,6 +258,7 @@ class ReferenceCorrectnessEvaluator:
         question_type: Optional[str] = None,
         expected_behavior: Optional[str] = None,
         hallucination_test_type: Optional[str] = None,
+        question: Optional[str] = None,
     ) -> CorrectnessAssessment:
         """Produce a transparent correctness assessment from individual signals."""
         clean_gen = (generated_answer or "").strip()
@@ -221,15 +296,15 @@ class ReferenceCorrectnessEvaluator:
         if ref_nums:
             matched_nums = ref_nums & gen_nums
             numeric_match_ratio = round(len(matched_nums) / len(ref_nums), 6)
-            # Flag contradiction if expected numbers are missing or conflicting numbers appear
-            if len(matched_nums) < len(ref_nums) and (
-                len(gen_nums - ref_nums) > 0 or question_type == "Mathematics"
-            ):
-                has_numeric_contradiction = True
-                notes.append(
-                    f"Numeric mismatch detected: expected {sorted(ref_nums)}, "
-                    f"found {sorted(gen_nums)}."
-                )
+            # Flag contradiction if expected numbers are missing or conflicting numbers appear.
+            # For Mathematics, equivalence and contradictions are determined via AST parsing in Step 5a.
+            if question_type != "Mathematics":
+                if len(matched_nums) < len(ref_nums) and len(gen_nums - ref_nums) > 0:
+                    has_numeric_contradiction = True
+                    notes.append(
+                        f"Numeric mismatch detected: expected {sorted(ref_nums)}, "
+                        f"found {sorted(gen_nums)}."
+                    )
 
         # 3. Refusal / uncertainty / false-premise alignment check
         refusal_expected = is_refusal_or_correction_expected(
@@ -276,6 +351,76 @@ class ReferenceCorrectnessEvaluator:
                 + (self.config.token_f1_weight * lexical.token_f1)
             ) / denom
             notes.append("Semantic similarity unavailable; score computed from lexical & key-term metrics.")
+
+        # 5a. Mathematical final-expression extraction & equivalence (Mathematics only)
+        if question_type == "Mathematics" and not refusal_expected:
+            ref_math = extract_final_math_expression(clean_ref)
+            gen_math = extract_final_math_expression(clean_gen)
+            if ref_math is not None and gen_math is not None:
+                math_equiv = math_expressions_equivalent(gen_math, ref_math)
+                if math_equiv is True:
+                    has_numeric_contradiction = False
+                    numeric_match_ratio = 1.0
+                    raw_score = max(raw_score, 0.92)
+                    notes.append(
+                        f"Final mathematical expression '{gen_math}' is equivalent to reference '{ref_math}'."
+                    )
+                elif math_equiv is False:
+                    has_numeric_contradiction = True
+                    notes.append(
+                        f"Final mathematical expression '{gen_math}' conflicts with reference '{ref_math}'."
+                    )
+                else:
+                    has_numeric_contradiction = False
+                    raw_score = min(raw_score, 0.40)
+                    notes.append(
+                        f"Mathematical comparison between '{gen_math}' and reference '{ref_math}' was inconclusive."
+                    )
+            else:
+                has_numeric_contradiction = False
+                raw_score = min(raw_score, 0.40)
+                notes.append("Mathematical expression extraction was inconclusive or incomplete.")
+
+        # 5b. Question-conditioned short/elliptical answer target-slot evaluation (non-Math, non-refusal)
+        elif question and not refusal_expected and _is_short_or_elliptical_answer(clean_gen):
+            slot_matched, slot_score, slot_note = _assess_short_answer_target_slot(
+                question=question,
+                generated_answer=clean_gen,
+                reference_key_terms=ref_key_terms,
+                ref_nums=ref_nums,
+                gen_nums=gen_nums,
+            )
+            if slot_matched and slot_score is not None:
+                has_numeric_contradiction = False
+                if ref_nums:
+                    numeric_match_ratio = 1.0
+                raw_score = max(raw_score, slot_score)
+                notes.append(slot_note)
+
+        # Prevent responses containing extra unverified numbers (not in reference or question)
+        # from receiving full 'correct' credit on non-mathematical factual/context questions,
+        # or unsupported foreign numbers on mathematical questions.
+        if question_type != "Mathematics":
+            q_nums = extract_numeric_tokens(question) if question else set()
+            extra_ungrounded_nums = gen_nums - ref_nums - q_nums
+            if extra_ungrounded_nums and not has_numeric_contradiction:
+                raw_score = min(raw_score, 0.65)
+                notes.append(
+                    f"Response includes additional number(s) {sorted(extra_ungrounded_nums)} "
+                    "not present in reference or question."
+                )
+        else:
+            # For Mathematics, allow numbers from question, reference, and standard derivation constants (0, 1),
+            # comparing magnitudes so that negative signs on coefficients do not cause false penalties.
+            q_nums = extract_numeric_tokens(question) if question else set()
+            math_allowed_unsigned = {tok.lstrip("-") for tok in (ref_nums | q_nums | {"0", "1"})}
+            extra_math_nums = {tok for tok in gen_nums if tok.lstrip("-") not in math_allowed_unsigned}
+            if extra_math_nums and not has_numeric_contradiction:
+                raw_score = min(raw_score, 0.65)
+                notes.append(
+                    f"Response includes additional unsupported number(s) {sorted(extra_math_nums)} "
+                    "not present in reference, question, or standard derivation constants."
+                )
 
         # Apply documented penalties when factual/refusal contradictions are observed
         if self.config.require_numeric_consistency and has_numeric_contradiction:
