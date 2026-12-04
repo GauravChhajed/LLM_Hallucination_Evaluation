@@ -1,0 +1,50 @@
+\section{Introduction}
+
+\subsection{Background and Motivation}
+
+The rapid advancement of Large Language Models (LLMs) built upon the foundational transformer architecture \citep{vaswani2017attention} has transformed computational linguistics, enabling fluent generation, conversational interaction, complex reasoning, and automated text synthesis across diverse domains. Foundation models trained on large web-scale corpora internalize substantial world knowledge, grammar, and reasoning patterns. Concurrently, the emergence of parameter-efficient small language models (SLMs, defined broadly as sub-1-billion parameter models) has democratized private, edge, and on-premises deployment, offering compelling options for compute-constrained and privacy-critical environments.
+
+Despite these notable successes, a pervasive, foundational vulnerability compromises the reliability of LLMs: the phenomenon of \emph{hallucination}. Language models are fundamentally statistical token prediction engines optimizing the conditional likelihood of subsequent tokens rather than explicit truth functions. Consequently, models frequently generate fluent, syntactically pristine, and highly confident statements that are factually false, logically inconsistent, or ungrounded in provided contextual evidence. In non-critical creative settings, generative fabrication may be benign or even desirable. However, in mission-critical applications---such as legal research, clinical decision support, financial analysis, and scientific literature summarization---hallucinations carry severe risks, ranging from the dissemination of fabricated citations to catastrophic errors in technical reasoning.
+
+\subsection{Problem Statement}
+
+Quantifying and evaluating hallucinations in language model outputs presents formidable scientific and engineering challenges:
+\begin{enumerate}
+  \item \textbf{The Inadequacy of Surface Overlap Metrics:} Traditional natural language generation (NLG) metrics, notably BLEU \citep{papineni2002bleu} and ROUGE \citep{lin2004rouge}, rely on n-gram overlap between a generated hypothesis and a gold reference. A model output can exhibit high lexical overlap while completely inverting factual meaning via a single negation token, a conflicting entity, or an erroneous numerical value.
+  \item \textbf{The Illusion of Semantic Similarity:} Modern evaluation frameworks frequently substitute or augment lexical metrics with embedding-based cosine similarity (e.g., Sentence-BERT; \citealp{reimers2019sentence}). While effective at capturing broad topical alignment, vector space proximity is largely orthogonal to factual truth: a generated claim stating ``The capital of Australia is Sydney'' and the gold reference ``The capital of Australia is Canberra'' reside close together in semantic vector space due to high contextual and lexical co-occurrence, masking a complete factual failure.
+  \item \textbf{Conflation of Distinct Hallucination Modalities:} Evaluators frequently conflate \emph{closed-book factual correctness} (whether a statement aligns with consensus world truth) with \emph{contextual faithfulness} (whether a statement is explicitly supported by a supplied reference passage). A model answering a query based on an arbitrary external memory retrieval cannot be evaluated against the same standard as a model instructed to summarize or extract information from a closed passage.
+  \item \textbf{Architectural Divergence Between Decoder and Seq2Seq Paradigms:} The literature provides abundant evaluations of large frontier models (e.g., GPT-4, Claude, Llama-3-70B), but rigorous comparative analyses between small autoregressive causal decoders (e.g., Qwen2.5-0.5B) and sequence-to-sequence encoder-decoder models (e.g., FLAN-T5-Base) under identical, resource-constrained execution parameters remain sparse.
+\end{enumerate}
+
+\subsection{Research Objectives}
+
+This research establishes a rigorous, auditable, and modular evaluation framework to benchmark factual precision, contextual faithfulness, and hallucination resistance in small language models. The specific objectives are:
+\begin{itemize}
+  \item To architect an end-to-end evaluation pipeline that separates generation, reference-based correctness scoring, claim-level contextual verification, and multi-dimensional rubric scoring.
+  \item To construct a curated 100-question multi-domain evaluation instrument spanning seven capability domains (with category sizes from 10 to 20 items), including deliberate adversarial and deceptive stress-tests.
+  \item To execute a controlled, zero-shot comparative empirical evaluation between \texttt{Qwen/Qwen2.5-0.5B-Instruct} and \texttt{google/flan-t5-base} on standardized CPU hardware.
+  \item To conduct inferential statistical hypothesis testing on paired outcomes to evaluate whether observed performance differentials are statistically distinguishable from random sampling variance.
+  \item To perform an exhaustive reproducibility audit verifying dataset hashes, dependency manifests, hardware constraints, and result reconstruction.
+\end{itemize}
+
+\subsection{Research Questions}
+
+This study addresses five formal research questions:
+\begin{itemize}
+  \item \textbf{RQ1 (Overall Factuality Gap):} To what extent does a modern 0.5B autoregressive causal decoder (\texttt{Qwen2.5-0.5B-Instruct}) outperform an established 0.25B sequence-to-sequence model (\texttt{FLAN-T5-Base}) in factual correctness when evaluated across a diverse multi-domain benchmark?
+  \item \textbf{RQ2 (Metric Decoupling):} How significantly does embedding-based semantic similarity diverge from rule-guarded composite factual correctness, and in which specific cognitive domains is this divergence most pronounced?
+  \item \textbf{RQ3 (Contextual Faithfulness vs.\ Closed-Book Factuality):} When constrained by explicit context passages, do the models exhibit superior adherence (faithfulness) compared to their closed-book factual generation, and how do macro-level and micro-level claim metrics characterize this behavior?
+  \item \textbf{RQ4 (Adversarial Robustness):} How do small language models behave when subjected to deceptive inputs, including false premises, non-existent entities, unanswerable queries, and fabricated bibliographic identifiers?
+  \item \textbf{RQ5 (Efficiency-Accuracy Trade-off):} What are the per-question generation latency and model initialization trade-offs between the evaluated sequence-to-sequence and autoregressive decoder checkpoints under standardized CPU execution?
+\end{itemize}
+
+\subsection{Research Contributions}
+
+The primary scientific and technical contributions of this work include:
+\begin{enumerate}
+  \item \textbf{A Modular Open-Source Evaluation Architecture:} A decoupled Python pipeline supporting multi-model generation, checkpoint-based fault-tolerant recovery, regex- and AST-guarded numeric consistency checks, and an interactive Streamlit research dashboard.
+  \item \textbf{A Structured 100-Question Multi-Domain Benchmark:} A curated benchmark covering seven cognitive domains, stratified across three difficulty tiers, paired with explicit evaluation metadata, reference answers, and adversarial stress-testing tags.
+  \item \textbf{Rigorous Empirical Findings on Small Language Models:} Independently verified performance benchmarks where descriptive and inferential statistics agree with preserved primary benchmark artifacts across all 99 matched pairs ($+0.3614$ delta, $p < 10^{-18}$, $d_z = 1.14$), alongside FLAN-T5 exhibiting approximately 91.5\% lower mean per-question generation latency than Qwen2.5-0.5B on CPU ($0.3204\text{ s}$ vs.\ $3.7563\text{ s}$; Qwen mean latency $\approx 11.72\times$ FLAN-T5).
+  \item \textbf{Empirical Demonstration of Metric Decoupling:} Quantitative evidence from this benchmark demonstrating that dense semantic similarity fails as an autonomous proxy for factual correctness, exceeding composite correctness by $+0.1588$ points overall for Qwen (\texttt{0.8100} vs.\ \texttt{0.6512}, $n=100$), $+0.3752$ points in Adversarial \& Hallucination Testing ($0.7019$ vs.\ $0.3267$, $n=15$), $+0.1933$ points in Logical Reasoning ($0.8358$ vs.\ $0.6425$, $n=10$), and $+0.1907$ points for FLAN-T5 in Science \& Technology ($0.3520$ vs.\ $0.1613$, $n=15$).
+  \item \textbf{Comprehensive Reproducibility Verification:} An independent Level 1 (Environment), Level 2 (Experimental), and Level 3 (Result) audit confirming numerical reconstructibility of primary benchmark statistics from preserved raw artifacts, while transparently identifying reproduction conditions and boundaries (unpinned model commit SHAs, unpinned transitive dependencies, and CPU microarchitecture floating-point variations).
+\end{enumerate}

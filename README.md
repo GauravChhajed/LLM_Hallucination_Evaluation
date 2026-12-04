@@ -2,7 +2,7 @@
 
 An end-to-end, modular research framework for evaluating **factual precision**, **contextual faithfulness**, and **hallucination behavior** in small open-weight Large Language Models (LLMs), together with the complete frozen benchmark artifacts (`benchmark_100q_v1`), statistical audit trail, publication-grade figures, and interactive Streamlit dashboard.
 
-> **Research Report:** [Academic_Research_Report.pdf](results/evaluation_reports/Academic_Research_Report.pdf) (32 pages, formatted A4 PDF) · [academic_research_report.md](results/evaluation_reports/academic_research_report.md) (Markdown source)
+> **Research Report:** [Academic_Research_Report.pdf](docs/research_paper/Academic_Research_Report.pdf) (32 pages, LaTeX-typeset PDF) · [Academic_Research_Report.md](docs/research_paper/Academic_Research_Report.md) (Markdown) · [LaTeX Source](docs/research_paper/latex/README.md)
 
 ---
 
@@ -179,7 +179,11 @@ LLM_Hallucination_Evaluation/
 │   ├── evaluation_dataset.csv               # Canonical 100-question benchmark CSV
 │   ├── raw/original_dataset.json            # Raw JSON export
 │   └── processed/validated_dataset.json     # Schema-validated JSON dataset snapshot
-├── docs/                                    # Architecture & design documentation
+├── docs/                                    # Architecture guides & LaTeX research paper
+│   ├── research_paper/                      # Final 32-page PDF, Markdown & editable LaTeX project
+│   │   ├── Academic_Research_Report.pdf     # LaTeX-compiled 32-page A4 academic report
+│   │   ├── Academic_Research_Report.md      # Authoritative Phase 14-F Markdown report
+│   │   └── latex/                           # Modular LaTeX source (main.tex, references.bib, sections/, figures/)
 │   ├── dashboard_guide.md
 │   ├── dataset_design.md
 │   ├── evaluation_metrics.md
@@ -193,8 +197,6 @@ LLM_Hallucination_Evaluation/
 │   ├── runs/benchmark_100q_v1/              # Frozen primary run artifacts (JSON, CSV, config, metadata)
 │   ├── summaries/benchmark_100q_v1_summary.json
 │   └── evaluation_reports/
-│       ├── Academic_Research_Report.pdf     # Compiled 32-page A4 academic research report
-│       ├── academic_research_report.md      # Authoritative Phase 14-F Markdown report
 │       ├── benchmark_100q_v1_research_analysis.json
 │       ├── benchmark_100q_v1_*.md           # Phase 11–13 execution, validation & reproducibility audits
 │       ├── phase14_*.md                     # Phase 14 verification & correction logs
@@ -305,8 +307,9 @@ Note that `benchmark_100q_v1` already preserves the frozen primary outputs under
 
 ## 12. Research Report & Documentation
 
-- **Academic Research Report (PDF, 32 pages):** [`results/evaluation_reports/Academic_Research_Report.pdf`](results/evaluation_reports/Academic_Research_Report.pdf)
-- **Academic Research Report (Markdown):** [`results/evaluation_reports/academic_research_report.md`](results/evaluation_reports/academic_research_report.md)
+- **Academic Research Report (PDF, 32 pages, LaTeX):** [`docs/research_paper/Academic_Research_Report.pdf`](docs/research_paper/Academic_Research_Report.pdf)
+- **Academic Research Report (Markdown):** [`docs/research_paper/Academic_Research_Report.md`](docs/research_paper/Academic_Research_Report.md)
+- **Editable LaTeX Project (`main.tex`, `references.bib`, `sections/`, `figures/`):** [`docs/research_paper/latex/`](docs/research_paper/latex/README.md)
 - **Audit, Statistical & Reproducibility Trail (`results/evaluation_reports/`):**
   - [Execution Report](results/evaluation_reports/benchmark_100q_v1_execution_report.md)
   - [Validation Report](results/evaluation_reports/benchmark_100q_v1_validation_report.md)

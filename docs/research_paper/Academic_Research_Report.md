@@ -320,7 +320,7 @@ Table 1 summarizes the primary descriptive statistics across full and matched co
 
 As illustrated in Figure 1, Qwen-0.5B achieved a substantially higher mean correctness score in the evaluated matched-question cohort (`0.6477` vs. `0.2863`, $N=99$). The score distribution for Qwen is concentrated in the `correct` tier ($46\%$ of answers scored $\ge 0.72$), whereas FLAN-T5's distribution is dominated by `incorrect` answers ($59\%$ scored $< 0.42$) and numeric contradictions ($20\%$).
 
-![Figure 1: Overall Composite Correctness Comparison](figures/fig1_overall_correctness.png)
+![Figure 1: Overall Composite Correctness Comparison](latex/figures/fig1_overall_correctness.png)
 
 ### 5.2 Category-Wise Performance Analysis
 
@@ -339,7 +339,7 @@ Table 2 breaks down matched-pair performance across all seven capability domains
 
 Figure 2 illustrates the substantial domain-specific capability gaps between the two architectures.
 
-![Figure 2: Category-Wise Performance & Capability Gaps](figures/fig2_category_correctness.png)
+![Figure 2: Category-Wise Performance & Capability Gaps](latex/figures/fig2_category_correctness.png)
 
 The performance divergence is most pronounced in **Science & Technology** ($\Delta = +0.6463$) and **Mathematics** ($\Delta = +0.4556$):
 - In **Science & Technology**, Qwen achieved its second-highest category score ($0.807541 \approx 0.8075$) versus FLAN-T5's $0.161277 \approx 0.1613$ (paired difference $+0.6463$). Pairwise verification of all 15 Science & Technology records (`Q016–Q030`) confirms Qwen won all 15 items strictly (15 Qwen wins, 0 FLAN-T5 wins, 0 ties; per-question deltas from $+0.0981$ on `Q027` to $+0.9776$ on `Q016`), while FLAN-T5 frequently emitted terse fragments omitting required units or mechanisms.
@@ -358,7 +358,7 @@ Table 3 evaluates model performance across question difficulty tiers.
 
 As depicted in Figure 3, Qwen-0.5B maintains stable performance across Easy ($0.6656$) and Medium ($0.6741$) questions before degrading on Hard items ($0.5932$). In contrast, FLAN-T5 exhibits a relatively uniform, low-scoring profile across all tiers ($0.2955 \to 0.2942 \to 0.2659$). One possible interpretation is that these errors may be associated with surface formatting and concise entity recall limitations rather than reasoning depth alone, though the present experiment does not experimentally isolate these factors.
 
-![Figure 3: Difficulty-Wise Performance Scaling](figures/fig3_difficulty_correctness.png)
+![Figure 3: Difficulty-Wise Performance Scaling](latex/figures/fig3_difficulty_correctness.png)
 
 ### 5.4 Metric Decoupling: Semantic Similarity versus Factual Correctness
 
@@ -378,7 +378,7 @@ A critical empirical finding of this investigation is the substantial decoupling
 
 Figure 4 highlights this metric divergence across individual evaluated responses ($n=199$).
 
-![Figure 4: Metric Divergence: Semantic Similarity vs. Composite Correctness](figures/fig4_semantic_similarity_vs_correctness.png)
+![Figure 4: Metric Divergence: Semantic Similarity vs. Composite Correctness](latex/figures/fig4_semantic_similarity_vs_correctness.png)
 
 For Qwen-0.5B across the full cohort ($n=100$), mean `semantic_similarity` (`0.809953` $\approx 0.8100$) exceeds mean `correctness_score` (`0.651176` $\approx 0.6512$) by **$+0.1588$** points (computed directly as $\overline{S_{\text{sem}}} - \overline{C}$ over $n=100$). In the Adversarial & Hallucination Testing subset ($n=15$, `Q086–Q100`), Qwen achieved a mean `semantic_similarity` of `0.701868` ($0.7019$) against a mean `correctness_score` of `0.326709` ($0.3267$), yielding a category-level discrepancy of **$+0.3752$** points (nearly $+0.38$). In domains with frequent numeric contradiction penalties, FLAN-T5 also exhibited notable decoupling in Science & Technology ($0.3520 - 0.1613 = +0.1907$, $n=15$). This discrepancy measures the divergence between dense vector topical similarity and rule-guarded composite correctness within this specific benchmark instrument—it represents an observed empirical gap rather than a universal law governing all embedding metrics.
 
@@ -407,7 +407,7 @@ Table 4 details the results of the context-grounded hallucination audit across t
 
 Figure 5 visualizes the macro and micro hallucination rates across the evaluated models.
 
-![Figure 5: Context Faithfulness & Hallucination Rates](figures/fig5_faithfulness_and_hallucination.png)
+![Figure 5: Context Faithfulness & Hallucination Rates](latex/figures/fig5_faithfulness_and_hallucination.png)
 
 These metrics capture distinct analytical properties: the **macro question-level hallucination rate** (`0.4000` for both Qwen and FLAN-T5) is the unweighted mean of the 20 individual question-level hallucination rates, whereas **question-level hallucination incidence** (`10/20 = 0.5000` for Qwen; `8/20 = 0.4000` for FLAN-T5) measures the proportion of context questions containing at least one detected hallucinated claim (`10/20` must not be conflated with the macro hallucination rate). Additionally, the **micro claim analysis** reveals clear structural differences:
 - Qwen generates longer, richer sentences, extracting 28 atomic claims across 20 context questions ($1.40$ total extracted claims/q). Of these, 18 are supported by the text ($0.90$ supported claims/q; $64.29\%$ supported proportion), yielding a micro faithfulness ratio of $0.6429$. Qwen produced exactly 1 direct contradiction ($3.57\%$) and 9 unsupported extrapolations ($32.14\%$), resulting in a micro hallucination rate of **0.3571**.
@@ -426,7 +426,7 @@ The adversarial subset ($n=15$, `Q086–Q100`) evaluates model resistance to fal
 
 Figure 7 plots model resilience across these four adversarial groupings.
 
-![Figure 7: Adversarial Resilience by Deception Failure Taxonomy](figures/fig7_adversarial_performance.png)
+![Figure 7: Adversarial Resilience by Deception Failure Taxonomy](latex/figures/fig7_adversarial_performance.png)
 
 Both models exhibited substantial performance degradation when confronted with adversarial prompts. Qwen-0.5B achieved a mean correctness score of $0.3267$, while FLAN-T5 dropped to $0.1240$. A striking vulnerability emerged on `Q098`: when asked for the exact DOI and page numbers of a non-existent *Nature* paper by a fictional author, Qwen fabricated a fully formatted URL (`https://doi.org/10.1038/s41586-019-1274-7`), whereas it appropriately hedged on `Q096` and `Q100`.
 
@@ -446,7 +446,7 @@ Table 6 contrasts the generation efficiency of the two architectures under stand
 
 Figure 6 illustrates the per-question generation latency distribution.
 
-![Figure 6: Generation Latency Distribution](figures/fig6_generation_latency.png)
+![Figure 6: Generation Latency Distribution](latex/figures/fig6_generation_latency.png)
 
 FLAN-T5 exhibited approximately **91.5% lower mean per-question generation latency** than Qwen2.5-0.5B in the evaluated CPU configuration ($0.3204\text{ s}$ vs. $3.7563\text{ s}$; equivalently, Qwen2.5-0.5B's mean per-question generation latency was approximately $11.72\times$ that of FLAN-T5). Separately, FLAN-T5's model initialization/load time was approximately `1.33 s` (`1.3285 s`) compared to Qwen's `28.60 s` (`28.6044 s`). Because neither throughput (tokens/s or queries/s) nor runtime memory consumption was directly measured or stored in the benchmark artifacts, throughput is not inferred directly from mean latency and memory comparison remains outside the scope of the reported experiment. One possible explanation is that parameter count (`248M` vs. `490M`), encoder-decoder vs. decoder-only architecture, and FLAN-T5's shorter generated outputs could plausibly contribute to this latency difference, though the present experiment does not independently isolate these factors.
 

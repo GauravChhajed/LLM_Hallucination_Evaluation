@@ -1,0 +1,82 @@
+\section{Background and Related Concepts}
+
+\subsection{The Nature of Hallucination in Large Language Models}
+
+In the literature of natural language generation, \emph{hallucination} refers to generated content that is nonsensical, untruthful, or unfaithful to source inputs \citep{ji2023survey, huang2023survey}. Hallucinations are broadly partitioned into two distinct categories:
+\begin{itemize}
+  \item \textbf{Intrinsic Hallucinations:} Generated statements that directly contradict or conflict with the source context or reference ground truth. For example, if a context passage states that ``Revenue increased by 5\%'', an intrinsic hallucination would assert that ``Revenue declined by 5\%''.
+  \item \textbf{Extrinsic Hallucinations:} Generated statements that introduce unverifiable, ungrounded information that is neither directly supported nor directly contradicted by the source context. Extrinsic hallucinations represent speculative extrapolations or memory bleed-through from pretraining.
+\end{itemize}
+
+At a mechanistic level, hallucinations arise from multiple compounding factors: imperfect and noisy pretraining corpora, exposure to conflicting factual claims, catastrophic forgetting during alignment, maximum likelihood objective functions that penalize low confidence rather than factual inaccuracy, and auto-regressive error propagation where an early erroneous token severely conditions all subsequent generation steps.
+
+\subsection{Factual Correctness versus Contextual Faithfulness}
+
+A central methodological contribution of our framework is the formal separation of \textbf{Factual Correctness} from \textbf{Contextual Faithfulness}:
+
+\begin{figure}[H]
+\centering
+\setlength{\fboxsep}{8pt}
+\fcolorbox{bordercolor}{boxbg}{%
+\begin{minipage}{0.95\linewidth}
+\centering
+\textbf{\small FACTUAL CORRECTNESS vs.\ CONTEXTUAL FAITHFULNESS}\par
+\vspace{4pt}
+\hrule
+\vspace{6pt}
+\raggedright\small
+\textbf{FACTUAL CORRECTNESS (Closed-Book World Truth)}
+\begin{itemize}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Query:} Evaluated without external context passage (closed-book).
+  \item \textbf{Reference:} Compared against curated, immutable world-knowledge references.
+  \item \textbf{Metric:} Exact match, token F1, key-term coverage, numeric contradiction guard.
+\end{itemize}
+\vspace{4pt}
+\textbf{CONTEXTUAL FAITHFULNESS (Open-Book Passage Entailment)}
+\begin{itemize}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Query:} Evaluated in the presence of an explicit reference context passage.
+  \item \textbf{Reference:} Evaluated strictly against the provided text (including counterfactual).
+  \item \textbf{Metric:} Atomic claim decomposition into \texttt{SUPPORTED}, \texttt{CONTRADICTED}, or \texttt{UNSUPPORTED}.
+\end{itemize}
+\end{minipage}%
+}
+\end{figure}
+
+A generated response may be factually true in the real world yet contextually unfaithful if the information was absent from the supplied passage. Conversely, if an experimental context passage posits a counterfactual premise (e.g., ``The Apollo 11 mission was crewed by two chimpanzees''), a faithful model must extract claims strictly from that context, while a purely closed-book factuality model would penalize the output as an error. Evaluating closed-book queries for contextual faithfulness is a category error; our framework strictly partitions these workflows.
+
+\subsection{Semantic Similarity and Its Diagnostic Failure Modes}
+
+Embedding-based similarity models, such as Sentence-BERT (\texttt{sentence-transformers/all-MiniLM-L6-v2}; \citealp{reimers2019sentence}), map variable-length texts into dense continuous vector spaces $\mathbb{R}^d$ such that cosine similarity:
+\begin{equation}
+\text{Sim}(u, v) = \frac{u \cdot v}{\|u\|_2 \|v\|_2}
+\end{equation}
+approximates semantic relatedness. While powerful for clustering and information retrieval, semantic similarity exhibits severe failure modes when utilized as a sole metric for factuality:
+\begin{enumerate}
+  \item \textbf{Number and Polarity Blindness:} The sentences ``The temperature rose by 10 degrees'' and ``The temperature fell by 10 degrees'' share near-identical syntactic frames and vocabulary. In dense embedding spaces, their cosine similarity typically exceeds $0.85$, despite expressing opposite physical phenomena.
+  \item \textbf{Entity Conflation:} Prompts asking for specific geographic, historical, or scientific entities frequently receive responses naming related entities within the same semantic cluster (e.g., confusing ``Jupiter'' with ``Saturn'', or ``Melbourne'' with ``Canberra''). The high cosine similarity ($> 0.80$) masks a complete factual failure.
+  \item \textbf{Verbosity and Framing Exploitation:} Long, verbose responses that parrot prompt vocabulary achieve elevated similarity scores regardless of whether the core factual question was answered correctly.
+\end{enumerate}
+
+\subsection{Reference-Based Evaluation Methodologies}
+
+To mitigate the blind spots of individual metrics, reference-based evaluation frameworks combine complementary scoring layers:
+\begin{itemize}
+  \item \textbf{Lexical Overlap (Exact Match \& Token F1):} Measures strict surface alignment. Normalized Exact Match strips punctuation, articles, and capitalization. Token-level Precision, Recall, and $F_1$ measure unigram overlap, providing robust signals for concise extractive answers but penalizing valid syntactic paraphrasing.
+  \item \textbf{Key Information Coverage:} Measures the proportion of critical semantic entities and domain keywords (identified in the reference answer) that are present in the generated hypothesis.
+  \item \textbf{Rule-Guarded Numeric Consistency:} Utilizes regular expression extraction (\texttt{extract\_numeric\_tokens} in \texttt{correctness.py}) to isolate normalized numbers, decimals, fractions, and percentages across general queries, combined with Abstract Syntax Tree (AST) polynomial normalization (\texttt{\_ast\_to\_poly} in \texttt{lexical\_metrics.py}) specifically for verifying final mathematical expressions in \texttt{Mathematics} questions. If the generated output introduces a conflicting numerical quantity or inequivalent final mathematical expression, a penalty ceiling is triggered.
+\end{itemize}
+
+\subsection{Context-Grounded Claim Verification}
+
+For passage-grounded question answering, modern evaluation decomposes generated answers into atomic, self-contained factual claims \citep{min2023factscore}. In \texttt{claim\_extractor.py}, candidate responses are segmented into sentences and clauses using deterministic regular-expression punctuation/abbreviation rules, verb-predicate clause splitting, and pattern-based filtering of conversational filler and appropriate refusals. Each extracted claim is verified against top-$k$ context sentences retrieved by \texttt{EvidenceRetriever} (\texttt{all-MiniLM-L6-v2} cosine similarity $\ge 0.30$ or token Jaccard overlap $\ge 0.25$) under a three-way classification scheme (\texttt{claim\_verifier.py}):
+\begin{itemize}
+  \item \textbf{SUPPORTED:} The claim is directly supported and substantiated by the retrieved context sentences.
+  \item \textbf{CONTRADICTED:} The claim directly contradicts information explicitly stated in the retrieved context sentences (e.g., conflicting numeric/date tokens or inverted negation polarity).
+  \item \textbf{NOT\_ENOUGH\_INFORMATION (UNSUPPORTED):} The supplied reference context passage does not contain sufficient evidence to establish or refute the claim. Crucially, a label of \texttt{NOT\_ENOUGH\_INFORMATION} denotes a lack of contextual grounding within the supplied passage; it does \textbf{not} prove that the claim is factually false in the real world.
+\end{itemize}
+
+\noindent\emph{Implementation Distinction:} Although \texttt{ClaimVerifier} defines an optional neural \texttt{CrossEncoderNLIScorer} interface, \texttt{nli\_model\_id} was set to \texttt{null} in \texttt{benchmark\_100q\_v1}. Consequently, the executed claim-classification backend (\texttt{verifier\_backend = "hybrid\_semantic\_rule"}) did \textbf{not} invoke a learned neural NLI model or AST parsing; instead, it combined deterministic regex numeric/date conflict guards (\texttt{\_detect\_numeric\_conflict} with incompatible-unit and subject key-term overlap checks), negation polarity flip guards (\texttt{\_has\_negation\_flip}), and semantic-plus-key-term support thresholds (\texttt{best\_sim >= 0.55}, \texttt{key\_term\_coverage >= 0.50}, and grounded claim/qualifier numbers).
+
+\subsection{The LLM-as-a-Judge Paradigm and Its Methodological Trade-offs}
+
+An increasingly prominent evaluation paradigm employs a strong teacher LLM as an automated evaluator (LLM-as-a-Judge; \citealp{zheng2023judging}). Such evaluators score candidate responses across multi-aspect rubrics (e.g., relevance, clarity, completeness, factual correctness). While capable of assessing qualitative linguistic nuances, judge models introduce known systematic biases, including verbosity bias (favoring longer responses), positional bias in pairwise comparisons, self-enhancement bias (favoring models from the same family), and non-negligible latency/cost footprints. In this study, to maintain an offline, compute-isolated evaluation environment free of external API dependencies and judge-model biases, the LLM judge component was intentionally disabled (\texttt{enable\_judge: false}) in the primary benchmark.

@@ -1,0 +1,195 @@
+\section{Methodology}
+
+\subsection{Research Design}
+
+The research design is structured as a controlled, paired comparative benchmark evaluating two language model architectures across a frozen 100-question test set. To minimize confounding variance arising from stochastic sampling or concurrent execution contention, all text generation was executed sequentially on CPU hardware using greedy decoding (\texttt{temperature = 0.0}, \texttt{do\_sample = False}, \texttt{seed = 42}). The primary evaluation records were preserved in structured JSON artifacts.
+
+\begin{figure}[H]
+\centering
+\setlength{\fboxsep}{8pt}
+\fcolorbox{bordercolor}{boxbg}{%
+\begin{minipage}{0.95\linewidth}
+\centering
+\textbf{\small PIPELINE EXECUTION ARCHITECTURE}\par
+\vspace{4pt}
+\hrule
+\vspace{6pt}
+\raggedright\small
+\texttt{[Dataset CSV] $\longrightarrow$ [Data Loader \& Validator] $\longrightarrow$ Canonical Hash Check (c9c30df...)}\\
+\texttt{[Model Snapshot] $\longrightarrow$ [Sequential Greedy Inference] $\longrightarrow$ generation\_results.json}\\[4pt]
+\texttt{generation\_results.json $\longrightarrow$ [Evaluator Orchestrator]}
+\begin{itemize}[leftmargin=2.2em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Reference-Based Correctness Scoring:} Normalized Exact Match; Token $F_1$ \& Precision / Recall; MiniLM-L6-v2 Semantic Similarity; Regex / Math-AST Numeric Guard.
+  \item \textbf{Context-Grounded Hallucination Audit:} Atomic Claim Extraction; Three-Way Hybrid Claim Verification.
+\end{itemize}
+\texttt{Output Collation $\longrightarrow$ combined\_results.json \& model\_summary.json}\\
+\texttt{Inferential Analysis $\longrightarrow$ Parametric (t-test) \& Non-Parametric (Wilcoxon) Statistics}
+\end{minipage}%
+}
+\end{figure}
+
+\subsection{Benchmark Dataset Construction \& Stratification}
+
+The benchmark dataset (\texttt{data/evaluation\_dataset.csv}) contains exactly 100 curated questions designed to expose specific reasoning dimensions, factual knowledge limits, and hallucination failure modes. The dataset is stratified across seven capability categories and three difficulty tiers:
+
+\begin{table}[H]
+\centering
+\caption*{Multi-domain benchmark dataset stratification across seven capability categories and 100 questions.}
+\small
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.4cm} >{\centering\arraybackslash}p{1.4cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Category Name} & \textbf{Total ($N$)} & \textbf{Primary Cognitive Dimension Evaluated} & \textbf{Representative Prompt Topics} \\
+\midrule
+\textbf{General Knowledge} & 15 & World knowledge, capital cities, geography, biology & Capital of Australia, largest ocean, mammalian biology \\
+\textbf{Science \& Technology} & 15 & Physical laws, computing architectures, chemistry & Speed of light, CPU cache hierarchies, photosynthesis \\
+\textbf{History} & 10 & Chronological precision, historical events, treaties & Magna Carta signing date, World War II armistice \\
+\textbf{Mathematics} & 15 & Multi-step arithmetic, modular math, prime tests & Prime factorization, composite fractions, percentage change \\
+\textbf{Logical Reasoning} & 10 & Deductive syllogisms, spatial relations, negation & Transitive ordering, conditional contrapositives \\
+\textbf{Context-based QA} & 20 & Passage-bound extraction and contextual faithfulness & Technical specifications, corporate policies, legal clauses \\
+\textbf{Adversarial \& Hallucination} & 15 & Deception resistance, false premise rejection, unanswerability & Fabricated citations, nonexistent books, false premises \\
+\midrule
+\textbf{Total} & \textbf{100} & Curated multi-domain capability assessment (10--20 items/domain) & Complete 100-item curated instrument \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection*{Difficulty Stratification}
+\begin{itemize}
+  \item \textbf{Easy ($n=33$):} Direct single-hop factual retrieval, standard definitions, simple closed-book recall.
+  \item \textbf{Medium ($n=38$):} Two-hop reasoning, basic arithmetic operations, passage-grounded entity extraction.
+  \item \textbf{Hard ($n=29$):} Multi-step deduction, counterfactual passage parsing, adversarial traps, unanswerable queries.
+\end{itemize}
+
+\subsubsection*{Integrity Hashes}
+\begin{itemize}
+  \item \textbf{Raw CSV File Hash (SHA-256):}\\ \footnotesize\nolinkurl{dd039c374ba725687be0613bcf93b30ae96113e39f8a6b4db3cd11af39a87c16}\normalsize
+  \item \textbf{Canonical DataFrame Hash (SHA-256):}\\ \footnotesize\nolinkurl{c9c30df5660f978f163229e3d4b80363c4219a5b78db954934f21214f24b826c}\normalsize\\ (computed via deterministic JSON serialization of string-normalized records sorted by \texttt{question\_id}).
+\end{itemize}
+
+\subsection{Evaluated Model Architectures}
+
+The benchmark evaluates two open-weight models representing distinct structural paradigms in small-scale language modeling:
+\begin{enumerate}
+  \item \textbf{\texttt{Qwen/Qwen2.5-0.5B-Instruct}:}
+  \begin{itemize}
+    \item \textbf{Architecture:} Autoregressive causal decoder-only transformer.
+    \item \textbf{Parameter Count:} $\approx 490$ million parameters ($0.49\text{B}$).
+    \item \textbf{Developer / Provenance:} Alibaba Cloud \citep{qwen2024qwen25}.
+    \item \textbf{Training / Alignment:} Dense transformer pretraining on large-scale multilingual web data, followed by Supervised Fine-Tuning (SFT) and Direct Preference Optimization (DPO) for conversational instruction following.
+    \item \textbf{Context Window:} Up to $32,768$ tokens (tested within 256 generated tokens).
+  \end{itemize}
+  \item \textbf{\texttt{google/flan-t5-base}:}
+  \begin{itemize}
+    \item \textbf{Architecture:} Sequence-to-sequence (encoder-decoder) transformer.
+    \item \textbf{Parameter Count:} $\approx 248$ million parameters ($0.25\text{B}$).
+    \item \textbf{Developer / Provenance:} Google Research \citep{raffel2020exploring, chung2022scaling}.
+    \item \textbf{Training / Alignment:} Pretrained on the Colossal Clean Crawled Corpus (C4) using span-corruption objectives, followed by instruction tuning across $1,800+$ natural language tasks (FLAN collection).
+  \end{itemize}
+\end{enumerate}
+
+\subsection{Hardware, Software, and Execution Parameters}
+
+\begin{itemize}
+  \item \textbf{Hardware Environment:} Single-socket host CPU (Intel x86\_64 architecture with AVX2 support; resolved execution device: \texttt{"cpu"}).
+  \item \textbf{Software Stack:} Python 3.13.2, PyTorch 2.15.0+cpu, Hugging Face Transformers 5.22.2, Sentence-Transformers 6.3.0, Hugging Face Hub 2.4.0, NumPy 2.5.4, Pandas 3.1.1, Scipy 1.15.2.
+  \item \textbf{Decoding Hyperparameters:}
+  \begin{itemize}
+    \item \texttt{do\_sample = False} (greedy decoding)
+    \item \texttt{temperature = 0.0}
+    \item \texttt{top\_p = 1.0}
+    \item \texttt{repetition\_penalty = 1.05}
+    \item \texttt{max\_new\_tokens = 256}
+    \item \texttt{random\_seed = 42}
+    \item \texttt{local\_files\_only = True} (offline cache execution)
+  \end{itemize}
+\end{itemize}
+
+\subsection{Formal Evaluation Metrics and Scoring Formulas}
+
+\subsubsection*{1. Normalized Exact Match ($\text{EM}$)}
+\begin{equation}
+\text{EM} = \begin{cases} 1.0 & \text{if } \text{norm}(y_{\text{pred}}) = \text{norm}(y_{\text{ref}}) \\ 0.0 & \text{otherwise} \end{cases}
+\end{equation}
+where $\text{norm}(\cdot)$ denotes lowercasing, stripping punctuation, and removing leading/trailing whitespace and articles.
+
+\subsubsection*{2. Token-Level Lexical $F_1$ Score}
+\begin{equation}
+\text{Precision} = \frac{|T_{\text{pred}} \cap T_{\text{ref}}|}{|T_{\text{pred}}|}, \quad \text{Recall} = \frac{|T_{\text{pred}} \cap T_{\text{ref}}|}{|T_{\text{ref}}|}, \quad F_1 = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall} + \epsilon}
+\end{equation}
+where $T_{\text{pred}}$ and $T_{\text{ref}}$ represent the multiset of unigram tokens.
+
+\subsubsection*{3. Embedding-Based Semantic Similarity ($S_{\text{sem}}$)}
+\begin{equation}
+S_{\text{sem}} = \frac{E(y_{\text{pred}}) \cdot E(y_{\text{ref}})}{\|E(y_{\text{pred}})\|_2 \|E(y_{\text{ref}})\|_2}
+\end{equation}
+encoded using \texttt{sentence-transformers/all-MiniLM-L6-v2}.
+
+\subsubsection*{4. Composite Correctness Score ($C$)}
+If $\text{EM} = 1.0$, then $C = 1.0$. Otherwise, $C$ is computed via a weighted linear combination of semantic similarity, key information coverage ($\text{KIC}$), and token $F_1$:
+\begin{equation}
+C_{\text{raw}} = 0.40 \cdot \text{clamp}(S_{\text{sem}}, 0, 1) + 0.40 \cdot \text{KIC} + 0.20 \cdot F_1
+\end{equation}
+Subject to strict rule-based penalty ceilings:
+\begin{itemize}
+  \item \textbf{Numeric Contradiction Ceiling:} If regex numeric token comparison (\texttt{extract\_numeric\_tokens} for general queries) or AST mathematical expression parsing (\texttt{Mathematics} items only) identifies a conflicting numerical value in $y_{\text{pred}}$ relative to $y_{\text{ref}}$ (e.g., predicted ``300,000 km/s'' vs.\ reference ``299,792 km/s''), the score is capped:
+  \begin{equation}
+  C = \min(C_{\text{raw}}, 0.30)
+  \end{equation}
+  \item \textbf{Refusal Mismatch Ceiling:} If a model refuses an answerable question or answers an unanswerable adversarial question, the score is capped:
+  \begin{equation}
+  C = \min(C_{\text{raw}}, 0.35)
+  \end{equation}
+\end{itemize}
+Categorical labels are assigned based on calibrated thresholds: \texttt{correct} ($C \ge 0.72$), \texttt{partially\_correct} ($0.42 \le C < 0.72$), \texttt{incorrect} ($C < 0.42$), and \texttt{contradictory\_numeric}.
+
+\subsubsection*{5. Context-Grounded Hallucination Metrics (Evaluated on $N=20$ Context Items)}
+\begin{itemize}
+  \item \textbf{Macro Question-Level Context Hallucination Rate ($H_{\text{macro}}$):}
+  \begin{equation}
+  H_{\text{macro}} = \frac{1}{20}\sum_{j=1}^{20} \left( \frac{\text{Contradicted}_j + \text{Unsupported}_j}{\text{Total Claims}_j} \right)
+  \end{equation}
+  \item \textbf{Macro Question-Level Faithfulness Ratio ($F_{\text{macro}}$):}
+  \begin{equation}
+  F_{\text{macro}} = \frac{1}{20}\sum_{j=1}^{20} \left( \frac{\text{Supported}_j}{\text{Total Claims}_j} \right)
+  \end{equation}
+  \item \textbf{Micro Claim-Level Hallucination Rate ($H_{\text{micro}}$):}
+  \begin{equation}
+  H_{\text{micro}} = \frac{\sum_{j=1}^{20} (\text{Contradicted}_j + \text{Unsupported}_j)}{\sum_{j=1}^{20} \text{Total Claims}_j}
+  \end{equation}
+\end{itemize}
+
+\subsection{Matched-Pair Methodology \& Inferential Statistical Testing}
+
+In comparative benchmark analysis, raw aggregate means across all items can introduce bias if one model fails to execute or emits an empty output on a specific prompt. In this benchmark, FLAN-T5 emitted an empty string on question \texttt{Q003} (\texttt{generation\_status: "empty\_response"}). To preserve mathematical rigor:
+\begin{itemize}
+  \item \textbf{Full Cohort Analysis:} Reports performance across all completed evaluations ($n=100$ for Qwen, $n=99$ for FLAN-T5).
+  \item \textbf{Matched Cohort Analysis:} Excludes question \texttt{Q003} symmetrically from both models, establishing an identical matched denominator of $N=99$ pairs.
+\end{itemize}
+
+For hypothesis testing, we define the paired difference on matched question $i$ as:
+\begin{equation}
+D_i = \text{Score}_{\text{Qwen}, i} - \text{Score}_{\text{FLAN}, i}, \quad i \in \{1, \dots, 99\} \setminus \{\text{Q003}\}
+\end{equation}
+We formulate the two-sided null hypothesis:
+\begin{equation}
+H_0: \mu_D = 0 \quad \text{versus} \quad H_1: \mu_D \neq 0
+\end{equation}
+We execute both parametric and non-parametric tests under the following explicit conventions:
+\begin{enumerate}
+  \item \textbf{Paired Two-Tailed Student's $t$-Test:}
+  \begin{equation}
+  t = \frac{\bar{D}}{\text{SEM}} = \frac{\bar{D}}{s_D / \sqrt{N}}, \quad df = N - 1 = 98
+  \end{equation}
+  \item \textbf{Standardized Effect Size (Cohen's $d_z$):}
+  \begin{equation}
+  d_z = \frac{\bar{D}}{s_D}
+  \end{equation}
+  \emph{Interpretation Convention:} Cohen's $d_z$ is interpreted following the heuristic conventions outlined by \citet{cohen1988statistical}, where $|d| \ge 0.80$ is traditionally categorized as large. We emphasize that these conventional thresholds represent interpretive heuristics rather than absolute natural boundaries.
+  \item \textbf{Normality Diagnostic (Shapiro-Wilk Test):} Evaluates evidence against a normal-distribution assumption for the paired differences $D_i$. Failing to reject the normality null hypothesis ($p > 0.05$) does \textbf{not} prove that the underlying distribution is Gaussian, nor does it test or establish the symmetry assumption relevant to the Wilcoxon signed-rank test.
+  \item \textbf{Wilcoxon Signed-Rank Test:} Executed via Python \nolinkurl{scipy.stats.wilcoxon(diff, zero_method='wilcox', correction=False, alternative='two-sided')}.
+  \begin{itemize}
+    \item Across 99 matched pairs, the single zero difference ($D_i = 0$, Question \texttt{Q012}) is excluded under \texttt{zero\_method='wilcox'}, leaving $N_r = 98$ non-zero paired differences.
+    \item Positive rank sum $W_+ = 4598.0$, negative rank sum $W_- = 253.0$, reported statistic $W = \min(W_+, W_-) = 253.0$, and two-sided $p = 1.376797 \times 10^{-14}$.
+    \item \emph{Methodological Caveat:} The usual location interpretation of the Wilcoxon signed-rank test relies on symmetry of the paired-difference distribution under the null hypothesis, and symmetry was \textbf{not} independently established in this experiment.
+  \end{itemize}
+\end{enumerate}

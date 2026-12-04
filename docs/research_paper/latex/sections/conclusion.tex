@@ -1,0 +1,36 @@
+\section{Conclusion}
+
+\subsection{Summary of Research Question Findings}
+
+Structured around the five formal research questions:
+\begin{itemize}
+  \item \textbf{RQ1 (Factuality Gap):} On the curated 100-question benchmark, \texttt{Qwen2.5-0.5B-Instruct} achieved a statistically significant advantage in composite correctness over \texttt{FLAN-T5-Base} across the 99 matched pairs ($0.6477$ vs.\ $0.2863$, paired difference $+0.3614$, $t(98) = 11.369, p = 1.34 \times 10^{-19}$, Cohen's $d_z = 1.14$). Qwen won $88$ of $99$ matched head-to-head comparisons ($82$ of $99$ under a $\pm 0.05$ practical equivalence threshold).
+  \item \textbf{RQ2 (Metric Decoupling):} Embedding-based semantic similarity decoupled substantially from rule-guarded factual correctness, exceeding correctness by an average of $+0.16$ across the benchmark and up to $+0.38$ in adversarial prompts. Dense embedding proximity serves as an indicator of topical relevance but does not establish factual truth.
+  \item \textbf{RQ3 (Contextual Faithfulness vs.\ Factuality):} Across 20 context-grounded questions, both models exhibited an identical macro question-level hallucination rate of $0.4000$, while differing in question-level hallucination incidence (\texttt{10/20 = 0.5000} for Qwen vs.\ \texttt{8/20 = 0.4000} for FLAN-T5) and micro claim metrics. At the micro claim level, Qwen exhibited a higher supported-claim proportion ($18/28 = 64.29\%$ vs.\ $13/22 = 59.09\%$; $0.90$ vs.\ $0.65$ supported claims per question, alongside $1.40$ vs.\ $1.10$ total extracted claims per question) and a lower micro hallucination rate ($0.3571$ vs.\ $0.4091$).
+  \item \textbf{RQ4 (Adversarial Robustness):} Both models degraded substantially under deceptive prompting ($0.3267$ for Qwen, $0.1240$ for FLAN-T5). Qwen exhibited a marked propensity to fabricate plausible bibliographic identifiers (fake DOIs and ISBNs), whereas FLAN-T5 frequently accepted false historical premises sycophantly.
+  \item \textbf{RQ5 (Efficiency-Accuracy Trade-off):} Under standardized CPU execution, FLAN-T5 exhibited approximately \textbf{91.5\% lower mean per-question generation latency} than Qwen2.5-0.5B ($0.3204\text{ s}$ vs.\ $3.7563\text{ s}$; Qwen2.5-0.5B's mean per-question latency was approximately $11.72\times$ that of FLAN-T5) alongside shorter model initialization/load time (\texttt{1.3285 s} vs.\ \texttt{28.6044 s}), illustrating an operational accuracy-latency trade-off. Direct throughput and runtime memory consumption were not measured in this experiment.
+\end{itemize}
+
+\subsection{Synthesis of Empirical Findings, Interpretations, and Boundaries}
+
+To maintain rigorous scientific clarity, the outcomes of this study are separated across three distinct dimensions:
+\begin{enumerate}
+  \item \textbf{Observed Empirical Results:} On the curated 100-question benchmark evaluated on local CPU hardware, Qwen2.5-0.5B achieved a higher matched mean composite correctness score in all seven evaluated domains (winning 88 of 99 matched questions strictly while FLAN-T5 won 10 and tied 1). Paired tests provide strong statistical evidence of this matched-cohort difference under test assumptions, while FLAN-T5 exhibited approximately 91.5\% lower mean per-question generation latency than Qwen2.5-0.5B ($0.3204\text{ s}$ vs.\ $3.7563\text{ s}$; Qwen $\approx 11.72\times$ FLAN-T5) and shorter model initialization/load time (\texttt{1.33 s} vs.\ \texttt{28.60 s}); runtime memory usage remains outside the scope of the reported experiment.
+  \item \textbf{Methodological Interpretations:} The observed performance differentials may be associated with differences in pretraining corpus volume, alignment vintage, and output verbosity, though this study does not experimentally isolate these causal factors. Furthermore, automated claim verification is consistent with the hypothesis that concise answers may be associated with lower surface exposure to contradictory claims while plausibly risking lower recall; however, architecture, pretraining, model size, tokenization, and training procedures were not independently controlled.
+  \item \textbf{Scope and Generalization Boundaries:} This study evaluates two specific small language model checkpoints on a curated 100-item evaluation instrument. These findings \textbf{do not establish universal model superiority}, do not prove that one model architecture is intrinsically superior across all tasks, and cannot be generalized without qualification to unconstrained real-world query distributions.
+\end{enumerate}
+
+\subsection{Concluding Remarks}
+
+This investigation establishes a transparent, modular evaluation framework that decouples semantic similarity from factual correctness and enforces rigorous distinctions between closed-book factuality and passage-bound faithfulness. While small language models exhibit promising competence across basic factual retrieval, their acute vulnerability to adversarial deception and high-confidence fabrication underscores that deployment in high-stakes domains requires robust, rule-guarded verification architectures rather than uncritical reliance on raw generation.
+
+\section{Future Work}
+
+To build upon the foundation established in this report, future research should explore the following dimensions:
+\begin{enumerate}
+  \item \textbf{Scale Benchmark Dataset to Multi-Thousand Items:} Expanding the 100-question instrument into a large-scale evaluation suite ($N \ge 2,500$) across additional specialized subfields (biomedicine, statutory law, software engineering).
+  \item \textbf{Expand Architectural Comparison Cohort:} Benchmarking additional modern small language model families across comparable parameter scales, including Microsoft Phi-3.5-mini (3.8B), Meta Llama-3.2-1B/3B, and Google Gemma-2-2B.
+  \item \textbf{Immutable Revision Pinning and Lockfile Freezing:} Upgrading the repository manifest to pin 40-character Git commit SHAs for all Hugging Face assets and generating frozen \texttt{uv.lock} or \texttt{poetry.lock} manifests.
+  \item \textbf{Human Expert Verification of Atomic Claims:} Conducting a calibrated human evaluation study to benchmark the automated claim-extraction and hybrid semantic-rule claim-classification procedure against professional domain annotators, and evaluating optional learned neural NLI cross-encoders alongside the rule-guarded baseline.
+  \item \textbf{Controlled Multi-Aspect LLM-as-a-Judge Study:} Designing a dedicated experiment evaluating advanced frontier judge models (e.g., GPT-4o, Claude 3.5 Sonnet) across rubric dimensions, analyzing judge agreement rates, verbosity bias, and positional effects.
+\end{enumerate}

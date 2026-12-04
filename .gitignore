@@ -43,13 +43,23 @@ models_cache/
 .DS_Store
 Thumbs.db
 
+# LaTeX Build Artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.toc
+docs/research_paper/latex/*.log
+docs/research_paper/latex/*.out
+docs/research_paper/latex/*.pdf
+
 # Generated Experiment Outputs (keep folder structure and canonical benchmark_100q_v1 artifacts)
 results/model_responses/*
 !results/model_responses/.gitkeep
 results/evaluation_reports/*
 !results/evaluation_reports/.gitkeep
-!results/evaluation_reports/academic_research_report.md
-!results/evaluation_reports/Academic_Research_Report.pdf
 !results/evaluation_reports/benchmark_100q_v1_*
 !results/evaluation_reports/phase14_*
 !results/evaluation_reports/figures/

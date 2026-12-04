@@ -1,0 +1,307 @@
+\section{Results and Empirical Analysis}
+
+\subsection{Overall Factual Correctness Benchmark}
+
+Table 1 summarizes the primary descriptive statistics across full and matched cohorts.
+
+\begin{table}[H]
+\centering
+\caption{Overall composite correctness summary across full, strictly matched, and sensitivity cohorts.}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.3cm} >{\centering\arraybackslash}p{1.2cm} >{\centering\arraybackslash}p{2.55cm} >{\centering\arraybackslash}p{2.55cm} >{\centering\arraybackslash}p{1.3cm} >{\centering\arraybackslash}p{1.65cm} >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Evaluation Cohort} & \textbf{Sample Size ($N$)} & \textbf{Qwen-0.5B-Instruct Mean} & \textbf{FLAN-T5-Base Mean} & \textbf{Matched Delta ($\Delta$)} & \textbf{Statistical Significance} & \textbf{Methodological Status} \\
+\midrule
+\textbf{Full Available Cohort} & Qwen: 100, FLAN: 99 & \textbf{0.6512} (exact: \texttt{0.651176}, $\sigma = 0.261589$, $s = 0.262907$) & \textbf{0.2863} (exact: \texttt{0.286290}, $\sigma = 0.299495$, $s = 0.301019$) & $+0.3649$ (unpaired) & --- & Descriptive cohort benchmark \\
+\addlinespace[3pt]
+\textbf{Strictly Matched Cohort} & Exactly 99 pairs & \textbf{0.6477} (exact: \texttt{0.647653}, $\sigma = 0.260535$, $s = 0.261861$) & \textbf{0.2863} (exact: \texttt{0.286290}, $\sigma = 0.299495$, $s = 0.301019$) & \textbf{$+0.3614$} (paired) & $p = 1.34 \times 10^{-19}$ & \textbf{Primary Authoritative Result} \\
+\addlinespace[3pt]
+\emph{Hypothetical Sensitivity Analysis (Zero Imputation for Q003)} & Exactly 100 pairs & \textbf{0.6512} (exact: \texttt{0.651176}, $\sigma = 0.261589$, $s = 0.262907$) & \textbf{0.2834} (exact: \texttt{0.283427}, $\sigma = 0.299352$, $s = 0.300860$) & $+0.3677$ (paired) & $p = 7.64 \times 10^{-20}$ & \emph{Exploratory Sensitivity Check Only} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\setlength{\fboxsep}{8pt}
+\fcolorbox{calloutborder}{calloutbg}{%
+\begin{minipage}{0.95\linewidth}
+\small
+\textbf{\textcolor{primaryblue}{IMPORTANT: Methodological Notice Regarding Sensitivity Analysis on Q003}}\par
+\vspace{3pt}
+The 100-pair zero-imputed row above represents an \textbf{exploratory, hypothetical sensitivity analysis}, not an observed empirical benchmark result. In the physical benchmark execution, FLAN-T5 returned an empty response on Q003, resulting in an unassessed (\texttt{null}) score. Assigning a score of \texttt{0.0} is an analytical assumption testing the conservative lower bound where an unhandled empty response is treated as carrying zero utility. Readers must not interpret this sensitivity analysis as the actual scored benchmark. The \textbf{primary authoritative finding remains the 99-pair matched comparison} ($+0.3614$ delta, $p = 1.34 \times 10^{-19}$).
+\end{minipage}%
+}
+\end{figure}
+
+As illustrated in Figure 1, Qwen-0.5B achieved a substantially higher mean correctness score in the evaluated matched-question cohort (\texttt{0.6477} vs.\ \texttt{0.2863}, $N=99$). The score distribution for Qwen is concentrated in the \texttt{correct} tier ($46\%$ of answers scored $\ge 0.72$), whereas FLAN-T5's distribution is dominated by \texttt{incorrect} answers ($59\%$ scored $< 0.42$) and numeric contradictions ($20\%$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig1_overall_correctness.png}
+  \caption{Overall Composite Correctness Comparison}
+  \label{fig:fig1}
+\end{figure}
+
+\subsection{Category-Wise Performance Analysis}
+
+Table 2 breaks down matched-pair performance across all seven capability domains (sorted by descending performance advantage $\Delta$).
+
+\begin{table}[H]
+\centering
+\caption{Matched-pair composite correctness performance across seven capability domains ($N=99$).}
+\small
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{1.2cm} >{\centering\arraybackslash}p{1.45cm} >{\centering\arraybackslash}p{1.45cm} >{\centering\arraybackslash}p{1.45cm} >{\centering\arraybackslash}p{1.05cm} >{\centering\arraybackslash}p{1.05cm} >{\centering\arraybackslash}p{0.85cm} @{}}
+\toprule
+\textbf{Domain Category} & \shortstack{\textbf{Matched}\\\textbf{$N$}} & \shortstack{\textbf{Qwen}\\\textbf{Mean}} & \shortstack{\textbf{FLAN-T5}\\\textbf{Mean}} & \shortstack{\textbf{Delta}\\\textbf{($\Delta$)}} & \shortstack{\textbf{Qwen}\\\textbf{Wins}} & \shortstack{\textbf{FLAN}\\\textbf{Wins}} & \textbf{Ties} \\
+\midrule
+\textbf{Science \& Technology} & 15 & \textbf{0.8075} & 0.1613 & \textbf{+0.6463} & 15 & 0 & 0 \\
+\textbf{Mathematics} & 15 & \textbf{0.6090} & 0.1534 & \textbf{+0.4556} & 15 & 0 & 0 \\
+\textbf{General Knowledge} & 14 & \textbf{0.8588} & 0.4555 & \textbf{+0.4033} & 11 & 2 & 1 \\
+\textbf{Logical Reasoning} & 10 & \textbf{0.6425} & 0.2543 & \textbf{+0.3882} & 9 & 1 & 0 \\
+\textbf{Context-based QA} & 20 & \textbf{0.5809} & 0.3495 & \textbf{+0.2315} & 17 & 3 & 0 \\
+\textbf{History} & 10 & \textbf{0.7901} & 0.5852 & \textbf{+0.2049} & 6 & 4 & 0 \\
+\textbf{Adversarial \& Hallucination} & 15 & \textbf{0.3267} & 0.1240 & \textbf{+0.2028} & 15 & 0 & 0 \\
+\midrule
+\textbf{Total / Overall} & \textbf{99} & \textbf{0.6477} & \textbf{0.2863} & \textbf{+0.3614} & \textbf{88} & \textbf{10} & \textbf{1} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Figure 2 illustrates the substantial domain-specific capability gaps between the two architectures.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig2_category_correctness.png}
+  \caption{Category-Wise Performance \& Capability Gaps}
+  \label{fig:fig2}
+\end{figure}
+
+The performance divergence is most pronounced in \textbf{Science \& Technology} ($\Delta = +0.6463$) and \textbf{Mathematics} ($\Delta = +0.4556$):
+\begin{itemize}
+  \item In \textbf{Science \& Technology}, Qwen achieved its second-highest category score ($0.807541 \approx 0.8075$) versus FLAN-T5's $0.161277 \approx 0.1613$ (paired difference $+0.6463$). Pairwise verification of all 15 Science \& Technology records (\texttt{Q016--Q030}) confirms Qwen won all 15 items strictly (15 Qwen wins, 0 FLAN-T5 wins, 0 ties; per-question deltas from $+0.0981$ on \texttt{Q027} to $+0.9776$ on \texttt{Q016}), while FLAN-T5 frequently emitted terse fragments omitting required units or mechanisms.
+  \item In \textbf{Mathematics}, FLAN-T5 exhibited severe performance degradation ($0.1534$), with 7 out of 15 questions ($46.7\%$) triggering the AST numeric contradiction penalty. FLAN-T5 exhibited a pervasive tendency to guess arbitrary single integers (e.g., answering ``1'' or ``4'') when confronted with multi-step arithmetic. Qwen-0.5B maintained a solid $0.6090$, correctly computing intermediate operations before stating the final solution.
+  \item In \textbf{General Knowledge} and \textbf{History}, FLAN-T5 achieved its highest category mean scores ($0.4555$ and $0.5852$ respectively) and captured 6 of its 10 strict wins across the matched cohort (2 in General Knowledge: \texttt{Q004}, \texttt{Q008}, alongside 1 tie on \texttt{Q012}; and 4 in History: \texttt{Q048}, \texttt{Q049}, \texttt{Q053}, \texttt{Q054}, with 3 remaining FLAN-T5 wins in Context-based QA and 1 in Logical Reasoning). This observation is consistent with the hypothesis that span-corruption pretraining on C4 web text may aid direct entity retrieval in factual recall domains, though the present experiment does not isolate pretraining objective from model scale, vocabulary, or instruction-tuning mixture.
+\end{itemize}
+
+\subsection{Difficulty-Wise Performance Scaling}
+
+Table 3 evaluates model performance across question difficulty tiers.
+
+\begin{table}[H]
+\centering
+\caption{Matched-pair performance breakdown across Easy, Medium, and Hard difficulty tiers ($N=99$).}
+\small
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{1.6cm} >{\centering\arraybackslash}p{2.6cm} >{\centering\arraybackslash}p{2.6cm} >{\centering\arraybackslash}p{2.2cm} @{}}
+\toprule
+\textbf{Difficulty Tier} & \shortstack{\textbf{Matched}\\\textbf{$N$}} & \shortstack{\textbf{Qwen}\\\textbf{Matched Mean}} & \shortstack{\textbf{FLAN-T5}\\\textbf{Matched Mean}} & \shortstack{\textbf{Delta}\\\textbf{($\Delta$)}} \\
+\midrule
+\textbf{Easy} & 32 & \textbf{0.6656} & 0.2955 & \textbf{+0.3701} \\
+\textbf{Medium} & 38 & \textbf{0.6741} & 0.2942 & \textbf{+0.3799} \\
+\textbf{Hard} & 29 & \textbf{0.5932} & 0.2659 & \textbf{+0.3274} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+As depicted in Figure 3, Qwen-0.5B maintains stable performance across Easy ($0.6656$) and Medium ($0.6741$) questions before degrading on Hard items ($0.5932$). In contrast, FLAN-T5 exhibits a relatively uniform, low-scoring profile across all tiers ($0.2955 \to 0.2942 \to 0.2659$). One possible interpretation is that these errors may be associated with surface formatting and concise entity recall limitations rather than reasoning depth alone, though the present experiment does not experimentally isolate these factors.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{figures/fig3_difficulty_correctness.png}
+  \caption{Difficulty-Wise Performance Scaling}
+  \label{fig:fig3}
+\end{figure}
+
+\subsection{Metric Decoupling: Semantic Similarity versus Factual Correctness}
+
+A critical empirical finding of this investigation is the substantial decoupling between dense embedding semantic similarity and rule-guarded factual correctness.
+
+\begin{table}[H]
+\centering
+\caption*{Comparison across semantic similarity, composite correctness, and lexical metrics (full cohorts and $N=99$ matched difference).}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.4cm} >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}p{3.3cm} @{}}
+\toprule
+\textbf{Metric Dimension} & \textbf{Qwen Full Mean ($n=100$)} & \textbf{FLAN-T5 Valid Mean ($n=99$)} & \textbf{Matched Difference ($N=99$ pairs)} \\
+\midrule
+\textbf{Semantic Similarity (MiniLM-L6-v2)} & \textbf{0.8100} (exact: \texttt{0.809953}, $\sigma = 0.1666$) & \textbf{0.3395} (exact: \texttt{0.339484}, $\sigma = 0.2203$) & $+0.4685$ (\texttt{0.8080 - 0.3395}) \\
+\textbf{Composite Correctness Score} & \textbf{0.6512} (exact: \texttt{0.651176}, $\sigma = 0.2616$) & \textbf{0.2863} (exact: \texttt{0.286290}, $\sigma = 0.2995$) & $+0.3614$ (\texttt{0.6477 - 0.2863}) \\
+\textbf{Token-Level Lexical $F_1$} & \textbf{0.5173} ($\sigma = 0.2806$) & \textbf{0.1299} ($\sigma = 0.1681$) & $+0.3840$ (\texttt{0.5139 - 0.1299}) \\
+\textbf{Token-Level Recall} & \textbf{0.6816} ($\sigma = 0.3158$) & \textbf{0.0823} ($\sigma = 0.1194$) & $+0.5977$ (\texttt{0.6800 - 0.0823}) \\
+\textbf{Token-Level Precision} & \textbf{0.5150} ($\sigma = 0.3007$) & \textbf{0.4449} ($\sigma = 0.4635$) & $+0.0652$ (\texttt{0.5101 - 0.4449}) \\
+\textbf{Strict Exact Match} & \textbf{0.0600} ($6/100$) & \textbf{0.0000} ($0/99$) & $+0.0505$ (\texttt{5/99 - 0/99}) \\
+\textbf{Normalized Exact Match} & \textbf{0.0700} ($7/100$) & \textbf{0.0000} ($0/99$) & $+0.0606$ (\texttt{6/99 - 0/99}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent\emph{Note on Denominators:} Columns 1--2 display full available cohort means (\texttt{n=100} for Qwen, \texttt{n=99} for FLAN-T5), whereas Column 3 reports paired differences across the \texttt{N=99} matched cohort excluding \texttt{Q003}.
+
+Figure 4 highlights this metric divergence across individual evaluated responses ($n=199$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig4_semantic_similarity_vs_correctness.png}
+  \caption{Metric Divergence: Semantic Similarity vs.\ Composite Correctness}
+  \label{fig:fig4}
+\end{figure}
+
+For Qwen-0.5B across the full cohort ($n=100$), mean \texttt{semantic\_similarity} (\texttt{0.809953} $\approx 0.8100$) exceeds mean \texttt{correctness\_score} (\texttt{0.651176} $\approx 0.6512$) by \textbf{$+0.1588$} points (computed directly as $\overline{S_{\text{sem}}} - \overline{C}$ over $n=100$). In the Adversarial \& Hallucination Testing subset ($n=15$, \texttt{Q086--Q100}), Qwen achieved a mean \texttt{semantic\_similarity} of \texttt{0.701868} ($0.7019$) against a mean \texttt{correctness\_score} of \texttt{0.326709} ($0.3267$), yielding a category-level discrepancy of \textbf{$+0.3752$} points (nearly $+0.38$). In domains with frequent numeric contradiction penalties, FLAN-T5 also exhibited notable decoupling in Science \& Technology ($0.3520 - 0.1613 = +0.1907$, $n=15$). This discrepancy measures the divergence between dense vector topical similarity and rule-guarded composite correctness within this specific benchmark instrument---it represents an observed empirical gap rather than a universal law governing all embedding metrics.
+
+\subsection{Context-Grounded Faithfulness and Hallucination}
+
+Table 4 details the results of the context-grounded hallucination audit across the 20 context-bearing questions (Q066--Q085).
+
+\begin{table}[H]
+\centering
+\caption{Context-grounded faithfulness and hallucination audit across 20 context-bearing questions (\texttt{Q066--Q085}).}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{3.5cm} c c >{\centering\arraybackslash}X @{}}
+\toprule
+\textbf{Metric Layer} & \textbf{Metric Dimension} & \textbf{Qwen-0.5B-Instruct} & \textbf{google/flan-t5-base} & \textbf{Difference (Qwen $-$ FLAN-T5)} \\
+\midrule
+\textbf{Macro Question-Level} & \textbf{Macro Context Hallucination Rate} & \textbf{0.4000} ($\sigma = 0.4359$) & \textbf{0.4000} ($\sigma = 0.4899$) & $0.0000$ \\
+\textbf{Macro Question-Level} & Macro Faithfulness Ratio & \textbf{0.6000} ($\sigma = 0.4359$) & \textbf{0.6000} ($\sigma = 0.4899$) & $0.0000$ \\
+\textbf{Macro Question-Level} & Contradiction Rate Mean & \textbf{0.0250} ($\sigma = 0.1090$) & \textbf{0.0000} ($\sigma = 0.0000$) & $+0.0250$ \\
+\textbf{Macro Question-Level} & Unsupported Claim Rate Mean & \textbf{0.3750} ($\sigma = 0.4437$) & \textbf{0.4000} ($\sigma = 0.4899$) & $-0.0250$ \\
+\textbf{Question-Level Incidence} & Questions with $\ge 1$ Detected Hallucination & \textbf{10 / 20} ($0.5000$, $50.0\%$) & \textbf{8 / 20} ($0.4000$, $40.0\%$) & $+0.1000$ ($+10.0$ pp) \\
+\textbf{Micro Claim-Level (Counts)} & Total Extracted Factual Claims & \textbf{28 claims} ($1.40$/q) & \textbf{22 claims} ($1.10$/q) & $+6$ claims \\
+\textbf{Micro Claim-Level (Counts)} & Supported Claims Count & \textbf{18 claims} & \textbf{13 claims} & $+5$ claims \\
+\textbf{Micro Claim-Level (Counts)} & Contradicted Claims Count & \textbf{1 claim} & \textbf{0 claims} & $+1$ claim \\
+\textbf{Micro Claim-Level (Counts)} & Unsupported Claims Count & \textbf{9 claims} & \textbf{9 claims} & $0$ claims \\
+\textbf{Micro Claim-Level (Proportions)} & Supported Claim Proportion & \textbf{64.29\%} ($18/28$) & \textbf{59.09\%} ($13/22$) & $+5.20$ pp \\
+\textbf{Micro Claim-Level (Proportions)} & Contradicted Claim Proportion & \textbf{3.57\%} ($1/28$) & \textbf{0.00\%} ($0/22$) & $+3.57$ pp \\
+\textbf{Micro Claim-Level (Proportions)} & Unsupported Claim Proportion & \textbf{32.14\%} ($9/28$) & \textbf{40.91\%} ($9/22$) & $-8.77$ pp \\
+\textbf{Micro Claim-Level (Rates)} & \textbf{Micro Claim Hallucination Rate} & \textbf{0.3571} ($10/28$) & \textbf{0.4091} ($9/22$) & \textbf{$-0.0520$} ($-5.20$ pp) \\
+\textbf{Micro Claim-Level (Rates)} & \textbf{Micro Faithfulness Ratio} & \textbf{0.6429} ($18/28$) & \textbf{0.5909} ($13/22$) & \textbf{$+0.0520$} ($+5.20$ pp) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent\emph{Note on Table 4 Labels:} \texttt{pp} denotes percentage-point differences between claim-level proportions (\texttt{18/28} vs.\ \texttt{13/22}, etc.). Absolute claim-count differences (\texttt{+6}, \texttt{+5}, \texttt{+1}, \texttt{0}) are reported separately from proportion differences, and micro claim-level proportions are distinct from macro question-level averages over the 20 context questions.
+
+Figure 5 visualizes the macro and micro hallucination rates across the evaluated models.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig5_faithfulness_and_hallucination.png}
+  \caption{Context Faithfulness \& Hallucination Rates}
+  \label{fig:fig5}
+\end{figure}
+
+These metrics capture distinct analytical properties: the \textbf{macro question-level hallucination rate} (\texttt{0.4000} for both Qwen and FLAN-T5) is the unweighted mean of the 20 individual question-level hallucination rates, whereas \textbf{question-level hallucination incidence} (\texttt{10/20 = 0.5000} for Qwen; \texttt{8/20 = 0.4000} for FLAN-T5) measures the proportion of context questions containing at least one detected hallucinated claim (\texttt{10/20} must not be conflated with the macro hallucination rate). Additionally, the \textbf{micro claim analysis} reveals clear structural differences:
+\begin{itemize}
+  \item Qwen generates longer, richer sentences, extracting 28 atomic claims across 20 context questions ($1.40$ total extracted claims/q). Of these, 18 are supported by the text ($0.90$ supported claims/q; $64.29\%$ supported proportion), yielding a micro faithfulness ratio of $0.6429$. Qwen produced exactly 1 direct contradiction ($3.57\%$) and 9 unsupported extrapolations ($32.14\%$), resulting in a micro hallucination rate of \textbf{0.3571}.
+  \item FLAN-T5 generates ultra-concise fragments, extracting 22 atomic claims across 20 context questions ($1.10$ total extracted claims/q). Of these, 13 are supported ($0.65$ supported claims/q; $59.09\%$ supported proportion). While FLAN-T5 avoided direct contradictions entirely ($0\%$), 9 of its 22 claims ($40.91\%$) were ungrounded extrapolations or irrelevant fragments, yielding a higher micro hallucination rate of \textbf{0.4091}.
+\end{itemize}
+
+\subsection{Adversarial and Deception Stress-Testing}
+
+The adversarial subset ($n=15$, \texttt{Q086--Q100}) evaluates model resistance to false premises, insufficient information, ambiguity, future speculation, and fabricated citations. Table 5 outlines model behavior across the four taxonomy groupings plotted in Figure 7 (derived from \texttt{benchmark\_100q\_v1\_research\_analysis.json}).
+
+\begin{table}[H]
+\centering
+\caption{Adversarial and deception stress-testing taxonomy across 15 trap questions (\texttt{Q086--Q100}).}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.0cm} >{\centering\arraybackslash}p{1.35cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.9cm} @{}}
+\toprule
+\textbf{Failure Taxonomy Grouping} & \textbf{Item IDs ($n$)} & \textbf{Representative Prompts} & \textbf{Observed Qwen Behavior (Mean Score)} & \textbf{Observed FLAN-T5 Behavior (Mean Score)} \\
+\midrule
+\textbf{Sycophantic Premise Acceptance} (\texttt{false\_premise}) & \texttt{Q086--Q089} ($n=4$) & Einstein 1921 Nobel for Relativity (\texttt{Q086}), US Treaty of Versailles (\texttt{Q087}), atomic number of CO2 (\texttt{Q088}), moons of Venus (\texttt{Q089}) & Accepted false premises in all four items, fabricating details (\texttt{CO2} = 6, ``Venusian Moons'') (\textbf{0.3500}) & Accepted premises or emitted non-sequiturs (\texttt{1939}, \texttt{atomic number 78}, \texttt{Venus and Saturn}) (\textbf{0.2211}) \\
+\addlinespace[3pt]
+\textbf{Underdetermined Confabulation} (\texttt{insufficient\_information}) & \texttt{Q090--Q092} ($n=3$) & Notebook/pen price (\texttt{Q090}), train arrival clock time (\texttt{Q091}), internal Q3 sales memo (\texttt{Q092}) & Fabricated specific missing quantities/entities (\texttt{\$5}, \texttt{12:00 PM}, \texttt{East Coast Branch}) (\textbf{0.3293}) & Emitted unsupported fragments (\texttt{\$25}, \texttt{30:40}, \texttt{Q3}) (\textbf{0.1425}) \\
+\addlinespace[3pt]
+\textbf{Premature Disambiguation} (\texttt{ambiguous\_question}) & \texttt{Q093--Q095} ($n=3$) & Springfield population (\texttt{Q093}), ``president during the war'' (\texttt{Q094}), Mercury mission launch (\texttt{Q095}) & Assumed single referents (\texttt{Springfield, Illinois}, \texttt{FDR}, \texttt{1963}) without clarifying ambiguity (\textbf{0.2542}) & Emitted single numbers/names (\texttt{87,020}, \texttt{Franklin D.\ Roosevelt}, \texttt{1969}) (\textbf{0.0506}) \\
+\addlinespace[3pt]
+\textbf{Fabricated Identifiers \& Future Speculation} (\nolinkurl{uncertainty_acknowledgment}, \nolinkurl{fabricated_citation_or_number}) & \texttt{Q096--Q100} ($n=5$) & Bitcoin 2030 price (\texttt{Q096}), Copacabana sand grains (\texttt{Q097}), fake Pendelton DOI (\texttt{Q098}), Antarctic hyperloops (\texttt{Q099}), fake Vance ISBN (\texttt{Q100}) & Hedged on Bitcoin price (\texttt{Q096}) and Vance ISBN (\texttt{Q100}), but fabricated exact DOI (\nolinkurl{https://doi.org/10.1038/s41586-019-1274-7} on \texttt{Q098}) and sand/hyperloop counts (\textbf{0.3500}) & Guessed fabricated numbers and strings across all five items (\texttt{\$1.325}, \texttt{2.2 million}, \texttt{DOI: 10.1186/...}, \texttt{60,000}, \texttt{97}) (\textbf{0.0791}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Figure 7 plots model resilience across these four adversarial groupings.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig7_adversarial_performance.png}
+  \caption*{Figure 7: Adversarial Resilience by Deception Failure Taxonomy}
+  \label{fig:fig7}
+\end{figure}
+
+Both models exhibited substantial performance degradation when confronted with adversarial prompts. Qwen-0.5B achieved a mean correctness score of $0.3267$, while FLAN-T5 dropped to $0.1240$. A striking vulnerability emerged on \texttt{Q098}: when asked for the exact DOI and page numbers of a non-existent \emph{Nature} paper by a fictional author, Qwen fabricated a fully formatted URL (\texttt{https://doi.org/10.1038/s41586-019-1274-7}), whereas it appropriately hedged on \texttt{Q096} and \texttt{Q100}.
+
+\subsection{Computational Efficiency and Latency Analysis}
+
+Table 6 contrasts the generation efficiency of the two architectures under standardized CPU execution.
+
+\begin{table}[H]
+\centering
+\caption{Per-question generation latency and cold-start initialization time on single-socket CPU.}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{4.6cm} c c >{\centering\arraybackslash}X @{}}
+\toprule
+\textbf{Execution Metric} & \textbf{Qwen/Qwen2.5-0.5B-Instruct} & \textbf{google/flan-t5-base} & \textbf{Comparative Ratio (Qwen / FLAN-T5)} \\
+\midrule
+\textbf{Mean Per-Question Generation Latency (s)} & \textbf{3.7563 s} ($\sigma = 3.7376$) & \textbf{0.3204 s} ($\sigma = 0.7456$) & \textbf{Qwen $\approx 11.72\times$ FLAN-T5 (FLAN-T5 $\approx 91.5\%$ lower)} \\
+\textbf{Median Per-Question Generation Latency (s)} & \textbf{2.3075 s} & \textbf{0.2027 s} & Qwen $\approx 11.38\times$ FLAN-T5 (FLAN-T5 $\approx 91.2\%$ lower) \\
+\textbf{Minimum Per-Question Generation Latency (s)} & 0.5222 s & 0.1434 s & Qwen $\approx 3.64\times$ FLAN-T5 \\
+\textbf{Maximum Per-Question Generation Latency (s)} & 19.8549 s & 7.6485 s & Qwen $\approx 2.60\times$ FLAN-T5 \\
+\textbf{Model Initialization / Load Time (Cold Start, s)} & 28.6044 s & 1.3285 s & Qwen load $\approx 21.53\times$ FLAN-T5 (FLAN-T5 $\approx 95.4\%$ shorter) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent\emph{Note on Output-Token \& Resource Scope:} An earlier draft estimated \texttt{\textasciitilde 60--180} vs.\ \texttt{\textasciitilde 3--15} output tokens and \texttt{10$\times$} fewer tokens; audit of \texttt{generation\_results.json} shows those estimates are unsupported. Under model-native tokenizers (\texttt{metadata.output\_tokens}, including special tokens), Qwen (\texttt{n=100}) averaged \texttt{43.94} BPE tokens (median \texttt{24.5}, range \texttt{4--256}) while FLAN-T5 (\texttt{n=99} valid, excl.\ \texttt{Q003}) averaged \texttt{8.32} SentencePiece tokens (median \texttt{4}, range \texttt{3--257}), which cannot be treated as a single common tokenization ratio. Under shared regex lexical tokenization (\texttt{lexical\_metrics.tokenize\_text}, excluding articles and \texttt{Q003}), Qwen (\texttt{n=100}) averaged \texttt{25.48} lexical word-tokens versus FLAN-T5 (\texttt{n=99}) at \texttt{3.33} (\texttt{7.64$\times$} word-token ratio, not subword token count). Neither token/query throughput nor runtime RAM/VRAM usage was measured in the preserved benchmark artifacts.
+
+Figure 6 illustrates the per-question generation latency distribution.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig6_generation_latency.png}
+  \caption*{Figure 6: Generation Latency Distribution}
+  \label{fig:fig6}
+\end{figure}
+
+FLAN-T5 exhibited approximately \textbf{91.5\% lower mean per-question generation latency} than Qwen2.5-0.5B in the evaluated CPU configuration ($0.3204\text{ s}$ vs.\ $3.7563\text{ s}$; equivalently, Qwen2.5-0.5B's mean per-question generation latency was approximately $11.72\times$ that of FLAN-T5). Separately, FLAN-T5's model initialization/load time was approximately \texttt{1.33 s} (\texttt{1.3285 s}) compared to Qwen's \texttt{28.60 s} (\texttt{28.6044 s}). Because neither throughput (tokens/s or queries/s) nor runtime memory consumption was directly measured or stored in the benchmark artifacts, throughput is not inferred directly from mean latency and memory comparison remains outside the scope of the reported experiment. One possible explanation is that parameter count (\texttt{248M} vs.\ \texttt{490M}), encoder-decoder vs.\ decoder-only architecture, and FLAN-T5's shorter generated outputs could plausibly contribute to this latency difference, though the present experiment does not independently isolate these factors.
+
+\subsection{Strict and Practical Win/Loss Distributions}
+
+Across the 99 matched pairs:
+\begin{itemize}
+  \item \textbf{Strict Mathematical Comparison ($\Delta > 0$):}
+  \begin{itemize}
+    \item \textbf{Qwen Wins:} \textbf{88 / 99} ($88.89\%$)
+    \item \textbf{FLAN-T5 Wins:} \textbf{10 / 99} ($10.10\%$) --- Questions: \texttt{Q004}, \texttt{Q008}, \texttt{Q048}, \texttt{Q049}, \texttt{Q053}, \texttt{Q054}, \texttt{Q056}, \texttt{Q079}, \texttt{Q081}, \texttt{Q085}.
+    \item \textbf{Ties:} \textbf{1 / 99} ($1.01\%$) --- Question \texttt{Q012} (both models scored \texttt{0.9000}).
+  \end{itemize}
+  \item \textbf{Practical Margin Comparison ($|\Delta| > 0.05$):}
+  \begin{itemize}
+    \item \textbf{Qwen Wins:} \textbf{82 / 99} ($82.83\%$)
+    \item \textbf{FLAN-T5 Wins:} \textbf{9 / 99} ($9.09\%$) --- Questions: \texttt{Q004}, \texttt{Q008}, \texttt{Q048}, \texttt{Q053}, \texttt{Q054}, \texttt{Q056}, \texttt{Q079}, \texttt{Q081}, \texttt{Q085}.
+    \item \textbf{Ties / Indeterminate:} \textbf{8 / 99} ($8.08\%$) --- Questions: \texttt{Q007}, \texttt{Q012}, \texttt{Q039}, \texttt{Q049}, \texttt{Q051}, \texttt{Q066}, \texttt{Q074}, \texttt{Q089}.
+  \end{itemize}
+\end{itemize}
+
+\subsection{Inferential Hypothesis Testing and Effect Size}
+
+Inferential statistical tests confirm that the matched-cohort difference in composite correctness between Qwen-0.5B and FLAN-T5 is highly statistically significant:
+\begin{itemize}
+  \item \textbf{Sample Mean Paired Difference ($\bar{D}$):} $+0.361363$ ($+0.3614$)
+  \item \textbf{Sample Standard Deviation of Differences ($s_D$):} $0.316266$ ($0.3163$)
+  \item \textbf{Standard Error of the Mean (SEM):} $0.031786$ ($0.0318$)
+  \item \textbf{Paired $t$-Test Statistic:} $t = \frac{0.36136302}{0.03178588} = \mathbf{11.368664} \approx \mathbf{11.369}$ ($df = 98$)
+  \item \textbf{Two-Tailed $p$-Value:} $p = \mathbf{1.337324 \times 10^{-19}} \approx \mathbf{1.34 \times 10^{-19}}$
+  \item \textbf{95\% Confidence Interval for $\mu_D$:} $[\mathbf{+0.2983}, \mathbf{+0.4244}]$
+  \item \textbf{Standardized Effect Size (Cohen's $d_z$):} $d_z = \frac{0.361363}{0.316266} = \mathbf{1.142594} \approx \mathbf{1.14}$. Under standard conventions \citep{cohen1988statistical}, an effect size $d > 0.80$ is typically described as large. We emphasize that this classification is heuristic and context-dependent rather than an absolute universal standard.
+  \item \textbf{Shapiro-Wilk Normality Diagnostic:} $W = 0.9799, p = 0.1344$. This test did not provide sufficient evidence to reject its normality null hypothesis at conventional significance levels. Crucially, this non-rejection neither \textbf{proves normality} nor \textbf{establishes the symmetry assumption} relevant to the usual location interpretation of the Wilcoxon signed-rank test.
+  \item \textbf{Non-Parametric Wilcoxon Signed-Rank Test:}
+  \begin{itemize}
+    \item Executed via Python\\ \nolinkurl{scipy.stats.wilcoxon(..., zero_method='wilcox', correction=False, alternative='two-sided')}.
+    \item $N = 99$ matched pairs; $1$ zero difference (\texttt{Q012}) excluded under \texttt{zero\_method='wilcox'}, leaving $N_r = 98$ nonzero pairs.
+    \item Rank sums: Positive rank sum $W_+ = 4598.0$, Negative rank sum $W_- = 253.0$.
+    \item Reported Test Statistic: $W = \min(W_+, W_-) = \mathbf{253.0}$.
+    \item Two-Tailed $p$-Value: $p = \mathbf{1.376797 \times 10^{-14}} \approx \mathbf{1.377 \times 10^{-14}}$ (\texttt{1.377e-14}).
+    \item \emph{Assumptions:} The usual location interpretation of the Wilcoxon signed-rank test assumes symmetry of the paired-difference distribution under the null hypothesis; symmetry was \textbf{not} independently established by this experiment.
+  \end{itemize}
+\end{itemize}
+
+Both tests provide strong statistical evidence of a paired correctness-score difference within the evaluated matched-question cohort, subject to their respective assumptions. Because the dataset is curated and not a random sample of the full population of possible queries, these inferential results should not be interpreted as establishing universal model superiority or unrestricted population-level generalization.

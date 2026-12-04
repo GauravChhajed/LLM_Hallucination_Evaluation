@@ -1,0 +1,57 @@
+\section{Discussion}
+
+\subsection{Potential Factors Associated with the Performance Gap: Interpretations and Hypotheses}
+
+Because the current experiment directly benchmarks two specific off-the-shelf model artifacts rather than an experimentally controlled ablation matrix, \textbf{the present study does not isolate the independent causal impact} of model architecture, pretraining data volume, or alignment methodologies. Nevertheless, drawing upon published model documentation, several plausible hypotheses may be considered to interpret the observed performance gap:
+\begin{enumerate}
+  \item \textbf{Pretraining Data Volume and Vintage:} Qwen2.5-0.5B was pretrained on several trillion tokens of contemporary multilingual web corpora, code, and synthetic data \citep{qwen2024qwen25}, whereas FLAN-T5-Base relies on the C4 corpus curated in 2020 \citep{raffel2020exploring}. One possible explanation is that the broader knowledge coverage and recency of Qwen's pretraining data may be associated with its higher closed-book factual precision. Further controlled experiments with size-matched and data-matched models would be required to verify this hypothesis.
+  \item \textbf{Instruction Alignment Strategies:} Qwen2.5-0.5B was post-trained using multi-stage supervised instruction tuning combined with Direct Preference Optimization (DPO), emphasizing conversational explanations. In contrast, FLAN-T5 was fine-tuned across multi-task academic NLP datasets \citep{chung2022scaling} that favored concise extractive answers. This difference in tuning objectives may help explain why FLAN-T5 defaulted to short fragments that often lacked required technical context or units.
+  \item \textbf{Generation Scratchpad Behavior:} In mathematics and logical reasoning, Qwen frequently generated short intermediate reasoning phrases prior to emitting a final answer. This auto-regressive conditioning may provide a scratchpad effect that facilitates symbolic accuracy. FLAN-T5, in contrast, emitted immediate direct guesses, which may have limited its capacity to resolve multi-step operations.
+\end{enumerate}
+
+\subsection{The Illusion of Semantic Plausibility}
+
+The empirical decoupling observed between semantic similarity and composite correctness (Section 5.4, Figure 4) provides a critical warning for evaluation practitioners. A model that generates a fluent, highly relevant, but factually false paragraph achieves an embedding similarity of $0.80\text{--}0.85$ against a concise reference answer. Because sentence encoders project texts into smooth semantic manifolds where topic, grammar, and co-occurring terms dominate the vector orientation, cosine similarity operates as an effective \emph{relevance filter} but a flawed \emph{truth verifier}. Evaluation frameworks that omit rule-based guards, entity checking, regex numeric verification, or Mathematics AST expression parsing risked over-reporting model capability within this evaluation by roughly 16 to 38 percentage points depending on domain.
+
+\subsection{Macro versus Micro Hallucination Metrics and Claim-Volume Distinctions}
+
+Our findings demonstrate the importance of separating \textbf{extracted claim volume}, \textbf{supported claims per question}, \textbf{micro claim-level proportions}, and \textbf{macro question-level averages} across the $N=20$ context-bearing questions (\texttt{Q066--Q085}). As verified against \texttt{combined\_results.json}:
+
+\begin{table}[H]
+\centering
+\caption*{Decomposition of claim volume, supported claims, micro proportions, and macro hallucination rates ($N=20$).}
+\small
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X c c @{}}
+\toprule
+\textbf{Claim \& Hallucination Measure} & \textbf{Calculation Basis (Denominator = 20 Questions or Total Claims)} & \textbf{Qwen2.5-0.5B-Instruct} & \textbf{FLAN-T5-Base} \\
+\midrule
+\textbf{Total extracted claims per question} (claim volume) & Total claims / 20 context questions (\texttt{28/20} vs.\ \texttt{22/20}) & \textbf{1.40} & \textbf{1.10} \\
+\textbf{Supported claims per question} & Supported claims / 20 context questions (\texttt{18/20} vs.\ \texttt{13/20}) & \textbf{0.90} & \textbf{0.65} \\
+\textbf{Supported claim proportion} (micro faithfulness ratio) & Supported claims / total extracted claims (\texttt{18/28} vs.\ \texttt{13/22}) & \textbf{64.29\%} & \textbf{59.09\%} \\
+\textbf{Micro context hallucination rate} & (Contradicted + NEI claims) / total claims (\texttt{10/28} vs.\ \texttt{9/22}) & \textbf{35.71\%} & \textbf{40.91\%} \\
+\textbf{Macro context hallucination rate} & Unweighted mean of 20 question-level hallucination rates & \textbf{0.4000} & \textbf{0.4000} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+These quantities measure distinct analytical properties and must not be conflated:
+\begin{itemize}
+  \item \textbf{Total extracted claims per question} (\texttt{1.40} vs.\ \texttt{1.10}) measures raw extracted claim volume, not verified factual accuracy.
+  \item \textbf{Supported claims per question} (\texttt{0.90} vs.\ \texttt{0.65}) measures the average count of context-supported assertions per question.
+  \item \textbf{Micro rates} (\texttt{35.71\%} hallucination / \texttt{64.29\%} supported for Qwen across 28 claims: 18 \texttt{SUPPORTED}, 1 \texttt{CONTRADICTED}, 9 \texttt{NOT\_ENOUGH\_INFORMATION}; \texttt{40.91\%} hallucination / \texttt{59.09\%} supported for FLAN-T5 across 22 claims: 13 \texttt{SUPPORTED}, 0 \texttt{CONTRADICTED}, 9 \texttt{NOT\_ENOUGH\_INFORMATION}) aggregate claims across the entire 20-question context subset, weighting longer multi-claim responses proportionally.
+  \item \textbf{Macro rates} average the 20 individual question-level rates equally.
+\end{itemize}
+
+Crucially, an identical macro context hallucination rate (\texttt{0.4000}) does \textbf{not} imply identical model behavior. The two models differed in their per-question hallucination outcomes (Qwen exhibited detected hallucinations on \texttt{10/20} context questions with \texttt{1} contradiction, whereas FLAN-T5 exhibited detected hallucinations on \texttt{8/20} questions with \texttt{0} contradictions), as well as in their claim-level micro proportions and claim volume. Comprehensive evaluation requires reporting all four perspectives side by side.
+
+\subsection{Verbosity and Claim Exposure Dynamics}
+
+A nuanced observation emerging from the claim audit is an apparent association between response verbosity and hallucination profile. One possible explanation is that FLAN-T5's shorter phrase fragments (mean \texttt{3.33} normalized lexical tokens via \texttt{tokenize\_text} across \texttt{n=99} valid responses) may be associated with reduced linguistic exposure for contradictory assertions---coinciding with zero detected contradictions across the 20 context-bearing questions---while often failing to satisfy full informational expectations. Conversely, Qwen's longer conversational responses (mean \texttt{25.48} normalized lexical tokens across \texttt{n=100} responses; \texttt{43.94} native BPE subword tokens) may be associated with higher lexical recall ($0.6816$ vs.\ $0.0823$) alongside greater surface exposure to extrinsic fabrications (\texttt{Q098}). However, architecture, pretraining, model size, tokenization, and training procedures were not independently controlled, so the present experiment does not isolate verbosity as a causal mechanism.
+
+\subsection{Avoiding Unwarranted Causal Claims}
+
+While Qwen-0.5B achieved a substantially higher mean correctness score than FLAN-T5-Base on this benchmark, scientific integrity requires qualifying this result:
+\begin{itemize}
+  \item We \textbf{cannot} attribute this performance gap solely to decoder-only versus encoder-decoder architectural differences. The models differ simultaneously in parameter count ($490\text{M}$ vs.\ $248\text{M}$), pretraining corpus volume ($>3\text{T}$ tokens vs.\ $\approx 1\text{T}$ tokens), alignment vintage ($2024$ DPO vs.\ $2022$ multi-task tuning), and tokenizer vocabulary ($151\text{k}$ vs.\ $32\text{k}$).
+  \item We \textbf{cannot} claim that Qwen-0.5B is universally superior for all production tasks. For ultra-low-latency edge classification or extractive QA where per-query latency budgets are strictly $< 500\text{ ms}$, FLAN-T5's approximately 91.5\% lower mean per-question generation latency ($0.3204\text{ s}$ vs.\ $3.7563\text{ s}$; Qwen's mean latency was $\approx 11.72\times$ that of FLAN-T5) and shorter model initialization/load time ($1.33\text{ s}$ vs.\ $28.60\text{ s}$) remain operationally relevant despite lower generative correctness.
+\end{itemize}

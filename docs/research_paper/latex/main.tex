@@ -1,0 +1,112 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,top=21mm,bottom=21mm,left=18mm,right=18mm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage[round,authoryear]{natbib}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\bibsection}{\section{References}}
+\setstretch{1.09}
+\emergencystretch=1.5em
+
+\definecolor{primaryblue}{HTML}{0F2C59}
+\definecolor{sectionblue}{HTML}{1A365D}
+\definecolor{bordercolor}{HTML}{CBD5E1}
+\definecolor{boxbg}{HTML}{F8FAFC}
+\definecolor{calloutborder}{HTML}{1D4ED8}
+\definecolor{calloutbg}{HTML}{EFF6FF}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{codeborder}{HTML}{D0D7DE}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primaryblue,
+  citecolor=primaryblue,
+  urlcolor=primaryblue,
+  pdftitle={LLM Hallucination Detection and Evaluation: A Comparative Evaluation Framework for Large Language Models},
+  pdfauthor={LLM_Hallucination_Evaluation}
+}
+
+\lstset{
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeborder},
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  columns=flexible,
+  keepspaces=true,
+  showstringspaces=false,
+  aboveskip=6pt,
+  belowskip=6pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textcolor{gray}{LLM Hallucination Detection and Evaluation}}
+\fancyhead[R]{\footnotesize\textcolor{gray}{Benchmark Run: \texttt{benchmark\_100q\_v1}}}
+\fancyfoot[C]{\footnotesize\textcolor{gray}{Page \thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\setlist[itemize]{itemsep=2pt, topsep=3pt, parsep=0pt}
+\setlist[enumerate]{itemsep=2pt, topsep=3pt, parsep=0pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\raggedbottom
+
+\begin{document}
+
+% Header / Metadata Block matching Academic Research Report
+\begin{flushleft}
+{\LARGE\bfseries\color{primaryblue} LLM Hallucination Detection and Evaluation: A Comparative Evaluation Framework for Large Language Models\par}
+\vspace{8pt}
+{\color{primaryblue}\rule{\textwidth}{1.5pt}}
+\vspace{6pt}
+\small
+\textbf{Academic Research Report}\\
+\textbf{Project:} LLM Hallucination Detection and Evaluation Framework\\
+\textbf{Repository:} \texttt{LLM\_Hallucination\_Evaluation}\\
+\textbf{Benchmark Run ID:} \texttt{benchmark\_100q\_v1}\\
+\textbf{Date:} November 2026\\
+\textbf{Primary Evaluated Models:} \texttt{Qwen/Qwen2.5-0.5B-Instruct} and \texttt{google/flan-t5-base}\\
+\textbf{Embedding Encoder:} \texttt{sentence-transformers/all-MiniLM-L6-v2}\\
+\textbf{Evaluation Mode:} Zero-Shot Greedy Decoding (\texttt{temperature = 0.0}, \texttt{seed = 42}) on CPU
+\vspace{4pt}
+{\color{bordercolor}\rule{\textwidth}{0.6pt}}
+\end{flushleft}
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/background}
+\input{sections/methodology}
+\input{sections/experimental_setup}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/reproducibility}
+\input{sections/limitations}
+\input{sections/conclusion}
+
+\nocite{*}
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\input{sections/appendices}
+
+\end{document}

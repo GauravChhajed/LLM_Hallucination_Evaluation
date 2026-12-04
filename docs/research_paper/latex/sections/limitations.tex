@@ -1,0 +1,25 @@
+\section{Threats to Validity and Limitations}
+
+\subsection{Construct Validity}
+\begin{itemize}
+  \item \textbf{Proxy Metrics:} Composite correctness relies on automated lexical, semantic similarity, regex numeric extraction, and Mathematics AST heuristics. While rule-based ceilings effectively penalize numeric contradictions and refusal mismatches, subtle semantic nuances or non-standard mathematical formatting may receive imperfect intermediate scores.
+  \item \textbf{Atomic Claim Granularity:} Claim extraction (\texttt{claim\_extractor.py}) relies on deterministic regular-expression sentence segmentation, abbreviation protection, verb-predicate heuristics, and clause-conjunction splitting (\texttt{and}, \texttt{but}, \texttt{while}, \texttt{whereas}, \texttt{;}), which can occasionally split or leave unsplit complex clauses.
+\end{itemize}
+
+\subsection{Internal Validity}
+\begin{itemize}
+  \item \textbf{Greedy Search Constraint:} The benchmark evaluated models strictly under greedy decoding (\texttt{temperature = 0.0}). While standard for reproducible benchmarking, greedy decoding does not capture model behavior under nucleus sampling (\texttt{top\_p}) or temperature scaling common in conversational applications.
+  \item \textbf{Transitive Dependency Drift:} While primary dependencies are version-pinned in \texttt{requirements.txt}, the repository lacks a frozen transitive lockfile (\texttt{requirements.lock} or \texttt{poetry.lock}), introducing potential vulnerability to long-term sub-dependency drift.
+\end{itemize}
+
+\subsection{External Validity}
+\begin{itemize}
+  \item \textbf{Sample Size and Domain Coverage:} The 100-question dataset is a curated instrument rather than an unconstrained random sample of all human queries. Findings describe relative capabilities across these seven structured domains and cannot be generalized without qualification to unbounded production workloads.
+  \item \textbf{Model Scale Limitations:} The evaluation was deliberately restricted to two small models ($\le 0.5\text{B}$ parameters). Findings cannot be directly extrapolated to frontier models ($>70\text{B}$ parameters), where emergent reasoning, self-correction, and tool use fundamentally alter hallucination profiles.
+\end{itemize}
+
+\subsection{Statistical Conclusion Validity}
+\begin{itemize}
+  \item \textbf{Non-I.I.D.\ Distribution:} The benchmark dataset is a curated multi-domain benchmark (with unequal category sizes ranging from 10 to 20 items) rather than an independent and identically distributed (i.i.d.) random sample. Inferential statistics ($p$-values, confidence intervals) are conditional on this specific evaluation instrument.
+  \item \textbf{Wilcoxon Symmetry Assumption and Shapiro-Wilk Diagnostic:} Across the $N=99$ matched pairs, the Shapiro-Wilk test yielded $W = 0.9799$ and $p = 0.1344$. This diagnostic did not provide sufficient evidence to reject its normality null hypothesis at conventional significance levels; however, it neither proves normality nor establishes the symmetry assumption relevant to the usual location interpretation of the Wilcoxon signed-rank test. Symmetry of the paired-difference distribution was \textbf{not} independently established by this experiment. Preserved Wilcoxon test outputs remain $N = 99$ matched pairs ($1$ zero difference \texttt{Q012} excluded under \texttt{zero\_method='wilcox'}, \texttt{98} nonzero pairs), $W_+ = 4598.0$, $W_- = 253.0$, $W = 253.0$, two-sided $p = 1.376797 \times 10^{-14}$ (\texttt{correction=False}, \texttt{alternative='two-sided'}).
+\end{itemize}

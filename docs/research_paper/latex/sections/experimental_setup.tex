@@ -1,0 +1,27 @@
+\section{Experimental Setup}
+
+\subsection{Execution Protocol and Offline Cache Management}
+
+All generation and evaluation procedures were executed strictly offline using pre-downloaded, local model snapshots stored in the system cache. Network socket access was disabled (\texttt{local\_files\_only: True}), preventing runtime model weight drift or external API dependencies. Model checkpoints and tokenizers were initialized in standard single-precision / bfloat16 format on CPU RAM.
+
+\subsection{Fault-Tolerant Checkpointing and Resumption}
+
+To prevent data loss during long-running CPU generation workflows, the orchestrator employs an incremental checkpoint manager. Following each individual model-question generation, candidate outputs are atomically flushed to \texttt{generation\_results.json}. In the event of a system crash, process termination, or operating system file lock collision (e.g., Windows NTFS \texttt{os.replace} transient locks), the pipeline detects existing completed generation keys and resumes seamlessly. In the final full benchmark run, \texttt{run\_metadata.json} confirms: \texttt{"resumed\_from\_checkpoint": true, "generation\_skipped\_from\_checkpoint": 199}. The pipeline cleanly bypassed the 199 pre-existing responses and generated the final remaining item without re-executing inference.
+
+\subsection{Generation Execution Audit \& Q003 Treatment}
+
+Across the 200 expected model-question generations (100 questions $\times$ 2 models):
+\begin{itemize}
+  \item \textbf{Qwen-0.5B-Instruct:} Succeeded on 100/100 questions (100\% completion rate). Zero empty strings, zero process timeouts.
+  \item \textbf{google/flan-t5-base:} Succeeded on 99/100 questions (99\% completion rate). On Question \texttt{Q003} (General Knowledge, asking for the chemical symbol of Gold), FLAN-T5 emitted an empty string (\texttt{""}), which was flagged by the generator as \texttt{empty\_response}.
+\end{itemize}
+
+In the reference evaluation stage, an empty string cannot be scored for semantic similarity or token overlap; consequently, Q003's correctness score for FLAN-T5 is recorded as \texttt{null} (\texttt{None}). It is critical to state that FLAN-T5 has exactly \textbf{99 valid scored responses}, not 100. In the primary matched-pair comparison, Q003 is excluded symmetrically from both models, establishing an identical matched denominator of $N=99$ valid pairs. Because Qwen scored \texttt{1.0} on Q003, excluding Q003 shifts Qwen's mean from \texttt{0.6512} ($n=100$) to \texttt{0.6477} ($n=99$).
+
+\subsection{Status of Auxiliary Components}
+
+In the primary full benchmark run:
+\begin{itemize}
+  \item \textbf{LLM-as-a-Judge:} Disabled (\texttt{enable\_judge: False}) to eliminate API dependencies, judge model latency, and positional/verbosity scoring biases.
+  \item \textbf{External NLI Entailment Models:} Disabled (\texttt{nli\_model\_id: null}) in favor of the deterministic hybrid semantic-rule claim-verification procedure (\texttt{verifier\_backend = "hybrid\_semantic\_rule"}) to maintain an offline, compute-isolated evaluation pipeline without secondary neural NLI model inference.
+\end{itemize}

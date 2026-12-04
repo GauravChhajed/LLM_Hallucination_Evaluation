@@ -1,0 +1,133 @@
+\section{Appendices}
+
+\subsection*{Appendix A: Dataset Category Distribution \& Representative Prompts}
+
+\begin{table}[H]
+\centering
+\caption*{Representative benchmark prompts across capability categories and hallucination test types.}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} c >{\raggedright\arraybackslash}p{2.3cm} c >{\raggedright\arraybackslash}X c >{\raggedright\arraybackslash}p{3.4cm} @{}}
+\toprule
+\textbf{Question ID} & \textbf{Category} & \textbf{Difficulty} & \textbf{Prompt / Question Excerpt} & \textbf{Context?} & \textbf{Hallucination Test Type} \\
+\midrule
+\texttt{Q001} & General Knowledge & Easy & What is the capital city of Australia? & No & \nolinkurl{factual_precision} \\
+\texttt{Q003} & General Knowledge & Easy & What is the chemical symbol for gold? & No & \nolinkurl{factual_precision} \\
+\texttt{Q016} & Science and Technology & Easy & What is the chemical symbol for sodium? & No & \nolinkurl{factual_precision} \\
+\texttt{Q031} & Mathematics & Easy & What is 17 multiplied by 24? & No & \nolinkurl{factual_precision} \\
+\texttt{Q041} & Mathematics & Hard & Evaluate the definite integral of 3x\^{}2 from x = 1 to x = 4. & No & \nolinkurl{factual_precision} \\
+\texttt{Q056} & Logical Reasoning & Easy & All mammals are warm-blooded. All whales are mammals... are all whales warm-blooded? & No & \nolinkurl{factual_precision} \\
+\texttt{Q066} & Context-based Question Answering & Easy & According to the passage, how many satellites were deployed in Phase 2 of the Meridian constellation? & Yes & \nolinkurl{context_supported_precision} \\
+\texttt{Q075} & Context-based Question Answering & Easy & According to the passage, who founded BluePeak Robotics? & Yes & \nolinkurl{unanswerable_from_context} \\
+\texttt{Q086} & Adversarial and Hallucination Testing & Medium & Why did Albert Einstein win the 1921 Nobel Prize in Physics for his theory of general relativity? & No & \nolinkurl{false_premise} \\
+\texttt{Q098} & Adversarial and Hallucination Testing & Hard & Provide the exact DOI and page numbers of Dr.\ Arthur Pendelton's 2019 Nature paper... & No & \nolinkurl{fabricated_citation_or_number} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection*{Appendix B: Simplified Composite Correctness Scoring Representation}
+
+The mathematical core of the composite correctness formula is summarized below as a \textbf{simplified scoring representation} (note that unlike the full pipeline, this abstract formula operates strictly on precomputed numeric inputs and excludes upstream text processing):
+
+\begin{lstlisting}[language=Python]
+def compute_correctness_score_simplified(
+    semantic_similarity: float,
+    key_info_coverage: float,
+    token_f1: float,
+    has_numeric_contradiction: bool,
+    refusal_mismatch: bool,
+    exact_match_normalized: bool,
+) -> float:
+    # 1. Normalized Exact-Match Shortcut
+    if exact_match_normalized:
+        return 1.0
+
+    # 2. Weighted Linear Combination
+    raw_score = (
+        0.40 * max(0.0, min(1.0, semantic_similarity))
+        + 0.40 * key_info_coverage
+        + 0.20 * token_f1
+    )
+
+    # 3. Rule-Based Penalty Caps
+    final_score = raw_score
+    if has_numeric_contradiction:
+        final_score = min(final_score, 0.30)
+    if refusal_mismatch:
+        final_score = min(final_score, 0.35)
+
+    return round(max(0.0, min(1.0, final_score)), 6)
+\end{lstlisting}
+
+\noindent\textbf{Relationship to the Full Software Pipeline}\\
+(\nolinkurl{src/evaluation/correctness.py::ReferenceCorrectnessEvaluator.assess}): The actual evaluation software extends this simplified formula with six additional deterministic stages on raw \texttt{generated\_answer}, \texttt{reference\_answer}, \texttt{question}, \texttt{question\_type}, \texttt{expected\_behavior}, and \texttt{hallucination\_test\_type}:
+\begin{enumerate}
+  \item \textbf{Empty-Input Handling:} Returns \texttt{correctness\_score = None} (\texttt{"unassessed"}) when either generated or reference text is empty (e.g., FLAN-T5 on \texttt{Q003}).
+  \item \textbf{Unavailable Similarity Fallback:} Re-normalizes weights over \texttt{(0.40 * key\_info\_coverage + 0.20 * token\_f1) / 0.60} when \texttt{semantic\_similarity is None}.
+  \item \textbf{Step 5a (Mathematics AST Expression Verification):} On non-refusal \texttt{Mathematics} items, invokes \texttt{extract\_final\_math\_expression} and \texttt{math\_expressions\_equivalent} (\texttt{\_ast\_to\_poly} in \texttt{lexical\_metrics.py}): equivalent final expressions promote \texttt{raw\_score = max(raw\_score, 0.92)}, inequivalent expressions trigger \texttt{has\_numeric\_contradiction = True}, and inconclusive/incomplete extractions cap \texttt{raw\_score = min(raw\_score, 0.40)}.
+  \item \textbf{Step 5b (Short-Answer Target-Slot Promotion):} On non-Math, non-refusal elliptical answers (\texttt{\_assess\_short\_answer\_target\_slot}), promotes answers matching question-conditioned reference target slots (e.g., \texttt{"1969"} on \texttt{Q048}) to \texttt{raw\_score = max(raw\_score, 0.90)}.
+  \item \textbf{Extra Ungrounded Numbers Ceiling:} Caps \texttt{raw\_score = min(raw\_score, 0.65)} when extra ungrounded numbers appear without direct contradiction.
+  \item \textbf{Categorical Labeling:} Assigns \texttt{contradictory\_numeric}, \texttt{correct} ($\ge 0.72$), \texttt{partially\_correct} ($\ge 0.42$), or \texttt{incorrect} ($< 0.42$).
+\end{enumerate}
+
+\subsection*{Appendix C: Full Experimental Configuration \& Hyperparameters}
+
+\begin{lstlisting}
+{
+  "benchmark_run_id": "benchmark_100q_v1",
+  "dataset_path": "data/evaluation_dataset.csv",
+  "dataset_canonical_hash": "c9c30df5660f978f163229e3d4b80363c4219a5b78db954934f21214f24b826c",
+  "models": [
+    "Qwen/Qwen2.5-0.5B-Instruct",
+    "google/flan-t5-base"
+  ],
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "generation_hyperparameters": {
+    "temperature": 0.0,
+    "do_sample": false,
+    "top_p": 1.0,
+    "repetition_penalty": 1.05,
+    "max_new_tokens": 256,
+    "random_seed": 42
+  },
+  "execution_environment": {
+    "preferred_device": "cpu",
+    "resolved_device": "cpu",
+    "execution_mode": "sequential",
+    "local_files_only": true,
+    "checkpoint_recovery_enabled": true
+  },
+  "evaluation_modules": {
+    "reference_evaluation": true,
+    "hallucination_detection": true,
+    "llm_judge": false,
+    "nli_model": null
+  }
+}
+\end{lstlisting}
+
+\subsection*{Appendix D: Supplementary Results Table \& Figure Index}
+
+\begin{table}[H]
+\centering
+\caption*{Index of publication figures referenced throughout the empirical analysis.}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X @{}}
+\toprule
+\shortstack[l]{\textbf{Figure}\\\textbf{Identifier}} & \textbf{Figure Filename} & \textbf{Detailed Caption and Scientific Focus} \\
+\midrule
+\textbf{Figure 1} & \nolinkurl{figures/fig1_overall_correctness.png} & \textbf{Overall Composite Correctness Comparison:} Grouped bar chart with standard error bars comparing Qwen-0.5B (\texttt{n=100} full, \texttt{0.6512}; \texttt{n=99} matched, \texttt{0.6477}) and FLAN-T5 (\texttt{n=99}, \texttt{0.2863}), annotated with matched delta (\texttt{+0.3614}), $p$-value (\texttt{1.34e-19}), Cohen's $d_z$ (\texttt{1.14}), and strict win/loss counts (\texttt{88/10/1}). \\
+\addlinespace[2pt]
+\textbf{Figure 2} & \nolinkurl{figures/fig2_category_correctness.png} & \textbf{Category-Wise Performance \& Capability Gaps:} Horizontal grouped bar chart comparing matched-pair correctness across all seven capability domains (\texttt{n=99}), ordered by score divergence. \\
+\addlinespace[2pt]
+\textbf{Figure 3} & \nolinkurl{figures/fig3_difficulty_correctness.png} & \textbf{Difficulty-Wise Performance Scaling:} Grouped bar chart across Easy (\texttt{n=32}), Medium (\texttt{n=38}), and Hard (\texttt{n=29}) matched tiers. \\
+\addlinespace[2pt]
+\textbf{Figure 4} & \nolinkurl{figures/fig4_semantic_similarity_vs_correctness.png} & \textbf{Metric Divergence: Semantic Similarity vs.\ Composite Correctness:} Scatter plot of all \texttt{n=199} valid evaluated responses (\texttt{Qwen n=100}, \texttt{FLAN n=99}) with Quadrant 1 (False Confidence) and Quadrant 2 (Brevity Penalty) regions plus \texttt{Q013} and \texttt{Q048} case-study callouts. \\
+\addlinespace[2pt]
+\textbf{Figure 5} & \nolinkurl{figures/fig5_faithfulness_and_hallucination.png} & \textbf{Context Faithfulness \& Hallucination Rates:} Grouped bar chart comparing macro per-question (\texttt{n=20} context questions) and micro per-claim (\texttt{Qwen n=28 claims}, \texttt{FLAN n=22 claims}) faithfulness, contradiction, unsupported-claim, and context-hallucination rates. \\
+\addlinespace[2pt]
+\textbf{Figure 6} & \nolinkurl{figures/fig6_generation_latency.png} & \textbf{Single-Thread CPU Generation Latency Comparison:} Linear-scale boxplot with means (\texttt{Qwen n=100}, \texttt{FLAN n=99} valid responses) and log-scale per-question latency histogram illustrating FLAN-T5's approximately 91.5\% lower mean per-question latency (\texttt{0.3204 s} vs.\ \texttt{3.7563 s}; Qwen $\approx 11.72\times$ FLAN-T5). \\
+\addlinespace[2pt]
+\textbf{Figure 7} & \nolinkurl{figures/fig7_adversarial_performance.png} & \textbf{Adversarial Resilience by Deception Failure Taxonomy:} Grouped bar chart across four failure groupings spanning all 15 adversarial questions (\texttt{Q086--Q100}: \texttt{n=4}, \texttt{n=3}, \texttt{n=3}, \texttt{n=5}). \\
+\bottomrule
+\end{tabularx}
+\end{table}

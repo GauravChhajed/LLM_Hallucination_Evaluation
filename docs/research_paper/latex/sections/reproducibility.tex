@@ -1,0 +1,58 @@
+\section{Reproducibility and Reliability}
+
+\subsection{Three-Level Reproducibility Framework}
+
+In accordance with international computational reproducibility standards (ACM Artifact Review and Badging guidelines), the framework was subjected to an exhaustive three-tier reproducibility audit:
+
+\begin{figure}[H]
+\centering
+\setlength{\fboxsep}{8pt}
+\fcolorbox{bordercolor}{boxbg}{%
+\begin{minipage}{0.95\linewidth}
+\centering
+\textbf{\small THREE LEVELS OF BENCHMARK REPRODUCIBILITY}\par
+\vspace{4pt}
+\hrule
+\vspace{6pt}
+\raggedright\small
+\textbf{Level 1: ENVIRONMENT REPRODUCIBILITY (Reproducible with Conditions)}
+\begin{itemize}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item Python 3.13.2, PyTorch 2.15.0+cpu, Transformers 5.22.2 pinned in \texttt{requirements.txt}.
+  \item Limitation: Transitive dependencies unpinned (no lockfile); default cache drive \texttt{D:\textbackslash}
+\end{itemize}
+\vspace{4pt}
+\textbf{Level 2: EXPERIMENTAL REPRODUCIBILITY (Codified Specification)}
+\begin{itemize}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item All 16 generation, decoding, and evaluation parameters codified in \texttt{run\_config.json}.
+  \item Verified raw CSV SHA-256 (\texttt{dd039c...}) and canonical DataFrame hash (\texttt{c9c30d...}).
+  \item Checkpoint resumption validated on live data (199 items skipped from disk).
+\end{itemize}
+\vspace{4pt}
+\textbf{Level 3: RESULT REPRODUCIBILITY (Numerical Verification)}
+\begin{itemize}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item Independent numerical verification of all 200 stored evaluation records.
+  \item Reconstructed statistics agree with preserved benchmark artifacts across all tests.
+\end{itemize}
+\end{minipage}%
+}
+\end{figure}
+
+\subsection{Determinism Boundaries and Hardware Non-Associativity}
+
+A vital distinction emphasized in our audit is that \textbf{greedy decoding reduces sampling variability but does not establish unconditional bitwise determinism across executions or hardware platforms}:
+\begin{itemize}
+  \item Greedy decoding (\texttt{do\_sample = False}, \texttt{temperature = 0.0}) and fixed generation parameters eliminate stochastic sampling randomness.
+  \item However, exact reproducibility across re-runs may still depend on hardware architecture, software versions, underlying numerical BLAS/MKL kernels, deterministic-operation settings, and framework implementation details.
+  \item Because the present experiment did not measure or quantify cross-hardware floating-point numerical divergence, cross-platform variation is documented here as a \textbf{reproducibility limitation} rather than an empirically measured quantity.
+\end{itemize}
+
+\subsection{Identified Reproducibility Boundaries and Independent Numerical Reconstruction}
+
+The Phase 13 reproducibility audit identified three specific environmental constraints that must be preserved when interpreting the benchmark:
+\begin{enumerate}
+  \item \textbf{Unpinned Upstream Model Commit Hashes:} While public model repository IDs (\nolinkurl{Qwen/Qwen2.5-0.5B-Instruct} and \nolinkurl{google/flan-t5-base}) were codified in run configurations, immutable 40-character Git commit SHAs on Hugging Face Hub were unpinned, creating theoretical vulnerability to upstream repository weight updates.
+  \item \textbf{Absence of a Transitive Dependency Lockfile:} Direct dependencies were pinned in \texttt{requirements.txt} (Python 3.13.2, PyTorch 2.15.0, Transformers 5.22.2), but sub-dependencies lacked a frozen lockfile (\texttt{requirements.lock} or \texttt{poetry.lock}).
+  \item \textbf{Platform-Specific Pathing:} Fallback cache configuration default (\texttt{D:\textbackslash hf\_cache}) reflects a local Windows filesystem layout, requiring explicit \texttt{.env} customization on Linux/macOS systems.
+\end{enumerate}
+
+\textbf{Independent numerical reconstruction} using the preserved benchmark artifacts (\texttt{combined\_results.json}, \texttt{run\_summary.json}) verifies the reported descriptive and inferential statistics. However, this numerical reconstruction from stored records does \textbf{not} establish identical model generation outputs, bit-for-bit execution equivalence, full end-to-end experimental replication, or exact reproducibility across hardware and software environments.
